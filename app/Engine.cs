@@ -68,7 +68,7 @@ namespace BeatDatamosh
         public readonly string FFmpeg;
         public Engine(string ffmpeg) { FFmpeg = ffmpeg; }
         static string N(double v) { return v.ToString("0.######", CultureInfo.InvariantCulture); }
-        static string Quote(string s) { return "\"" + s + "\""; }
+        static string Quote(string s) { return "\"" + s.Replace("\"", "\\\"") + "\""; }
 
         string Run(string args, CancellationToken stop, Action<byte[], int> onData, Action<string> onLine)
         {

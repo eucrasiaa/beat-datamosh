@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType><TargetFramework>net8.0</TargetFramework><AssemblyName>Datamosh</AssemblyName><RootNamespace>BeatDatamosh</RootNamespace>
+    <Nullable>disable</Nullable><ImplicitUsings>disable</ImplicitUsings><InvariantGlobalization>true</InvariantGlobalization><Version>1.0.0</Version>
+    <PublishTrimmed>true</PublishTrimmed><TrimMode>partial</TrimMode><DebugType>none</DebugType><SatelliteResourceLanguages>en</SatelliteResourceLanguages><SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" Version="11.2.3" /><PackageReference Include="Avalonia.Themes.Simple" Version="11.2.3" />
+    <Compile Include="../app/Engine.cs;../app/Listen.cs;../app/Jobs.cs" />
+    <AvaloniaResource Include="../app/redaction-10.ttf" Link="redaction-10.ttf" /><AvaloniaResource Include="../app/redaction-50.ttf" Link="redaction-50.ttf" />
+  </ItemGroup>
+</Project>
