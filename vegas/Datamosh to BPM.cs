@@ -159,7 +159,8 @@ public class EntryPoint
                 Button stop = new Button { Text = "Cancel", Left = 237, Top = 70, Width = 85 };
                 form.Controls.AddRange(new Control[] { step, bar, stop });
 
-                process.StartInfo = new ProcessStartInfo("node.exe", args)
+                string own = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "beat-datamosh", "node.exe");
+                process.StartInfo = new ProcessStartInfo(System.IO.File.Exists(own) ? own : "node.exe", args)
                 {
                     UseShellExecute = false, CreateNoWindow = true,
                     RedirectStandardOutput = true, RedirectStandardError = true,
@@ -170,7 +171,7 @@ public class EntryPoint
                 process.OutputDataReceived += delegate(object s, DataReceivedEventArgs e) { if (e.Data != null) latest = e.Data; };
                 process.ErrorDataReceived += delegate(object s, DataReceivedEventArgs e) { if (e.Data != null) lock (problems) problems.AppendLine(e.Data); };
                 try { process.Start(); }
-                catch (System.ComponentModel.Win32Exception) { return "Node.js wasn't found. Install version 22 or newer from nodejs.org, then restart VEGAS."; }
+                catch (System.ComponentModel.Win32Exception) { return "Setup isn't finished. Run INSTALL FOR VEGAS.cmd again."; }
                 process.BeginOutputReadLine();
                 process.BeginErrorReadLine();
 

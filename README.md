@@ -13,19 +13,24 @@ Datamosh any video in time with your song. Drag a video onto the icon, type the 
 - Resets to a clean picture after each melt, so it hits again on the next phrase
 - Keeps the audio and never touches your original file
 
-## Setup
+## Get it (Windows)
 
-1. Install [Node.js](https://nodejs.org) 22 or newer
-2. Install [FFmpeg](https://ffmpeg.org/download.html) and add it to PATH. If you have Shutter Encoder in its default folder, the script also looks for the copy that comes with it.
-3. Download this repo with **Code > Download ZIP** and unzip it
+**[Download beat-datamosh](https://github.com/middeko/beat-datamosh/archive/refs/heads/main.zip)**
 
-## Use it
+1. Unzip it
+2. Drag a video onto `DATAMOSH.cmd` and type the BPM
 
-**Windows:** drag a video onto `DATAMOSH.cmd` and type the BPM.
+That's it. The first run downloads what it needs by itself, about 200 MB, so give it a minute. After that it works offline.
+
+If Windows says it protected your PC, click **More info**, then **Run anyway**. It shows that for any small free tool that isn't signed. The code is all here if you want to read it first.
+
+Works with any video editor. It takes a normal video file and gives you back a normal mp4.
+
+## Other ways to use it
 
 **Inside VEGAS Pro:** see [the add-on](#vegas-pro-add-on) below.
 
-**Terminal:**
+**Mac, Linux or terminal:** install [Node.js](https://nodejs.org) 22 or newer and [FFmpeg](https://ffmpeg.org/download.html), then run
 
 ```
 node datamosh.mjs "my video.mp4" --bpm 148
@@ -50,8 +55,8 @@ For a heavier look, try `--every 2 --melt 1`.
 
 Datamosh a clip without leaving the timeline. Works with VEGAS Pro 14 and up in theory. It was built against VEGAS Pro 23.
 
-1. Do the setup above
-2. Double-click `INSTALL FOR VEGAS.cmd`
+1. Download and unzip it, same as above
+2. Double-click `INSTALL FOR VEGAS.cmd`. It gets what it needs by itself.
 3. In VEGAS, select one or more video clips
 4. Go to **Tools > Scripting > Datamosh to BPM** and type the BPM
 
@@ -64,7 +69,8 @@ It's new. If something breaks, open an issue.
 ## Good to know
 
 - Output is capped at 1080p
-- It assumes 4/4.
+- It assumes 4/4
+- The first run puts Node.js and FFmpeg in `%LOCALAPPDATA%\beat-datamosh`. Nothing is installed system-wide. Delete that folder to remove them.
 - Footage with lots of cuts and movement moshes hardest.
 - You need rights to any footage you publish.
 

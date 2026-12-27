@@ -12,7 +12,8 @@ import { parseArgs } from "node:util";
 const LOOP = 8, W = 160, H = 120;
 
 export function findFfmpeg() {
-  const list = [process.env.FFMPEG_PATH, "ffmpeg",
+  const list = [process.env.FFMPEG_PATH,
+    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "beat-datamosh", "ffmpeg.exe"), "ffmpeg",
     path.join(process.env.ProgramFiles || "C:\\Program Files", "Shutter Encoder", "Library", "ffmpeg.exe")];
   for (const item of list) {
     if (item && spawnSync(item, ["-version"], { windowsHide: true }).status === 0) return item;
