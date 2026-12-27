@@ -6,6 +6,8 @@ Datamosh any video in time with your song. Drag a video onto the icon, type the 
 
 **Made by [middeko](https://open.spotify.com/artist/6eRXVe0pLepek07oUikflN), melodic rage from Baltimore. If this saves you time, [stream SAMEWAY on Spotify](https://open.spotify.com/track/5wqYh09OdgJXqqejeXaqPo).**
 
+**[See it and download it](https://middeko.github.io/beat-datamosh/)**
+
 ## What it does
 
 - Finds every cut and removes its keyframe, so each shot smears into the next one
