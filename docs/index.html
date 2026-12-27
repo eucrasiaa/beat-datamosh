@@ -60,7 +60,7 @@ li{padding-left:.3em;margin:.25rem 0}
 <div class="text">
 <p class="hint">Hold the picture. Everything it lost is still under there.</p>
 <h1>i made a free datamosh tool for any video editing software</h1>
-<p class="lead">Drag any video onto it, type your bpm, and it matches the footage to the beat.</p>
+<p class="lead">Drag any video onto it and it finds the beat, or type your bpm. It matches the footage to the song.</p>
 <div class="get" id="get">
 <a class="main" id="download" href="https://github.com/middeko/beat-datamosh/raw/main/Datamosh.exe">Download for Windows</a>
 <button class="other" id="send" type="button">Send it to my computer</button>
@@ -116,12 +116,13 @@ $("send").onclick = async () => {
 /* counting */
 const memory = { get: () => { try { return localStorage.getItem("count"); } catch { return null; } }, set: (v) => { try { localStorage.setItem("count", v); } catch {} } };
 let counting = false;
-function track(name) { if (counting) fbq("trackCustom", name); }
+const group = ["editors", "music"].find((g) => g === new URLSearchParams(location.search).get("utm_content"));
+function track(name) { if (!counting) return; fbq("trackCustom", name); if (group) fbq("trackCustom", name + " " + group); }
 function start() {
   if (!PIXEL_ID || counting) return;
   !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version="2.0";n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,"script","https://connect.facebook.net/en_US/fbevents.js");
   fbq("set", "autoConfig", false, PIXEL_ID); fbq("init", PIXEL_ID); fbq("track", "PageView");
-  counting = true; $("privacy").hidden = false;
+  counting = true; $("privacy").hidden = false; if (group) fbq("trackCustom", "Visit " + group);
 }
 $("yes").onclick = () => { memory.set("yes"); $("ask").hidden = true; start(); };
 $("no").onclick = () => { memory.set("no"); $("ask").hidden = true; };
