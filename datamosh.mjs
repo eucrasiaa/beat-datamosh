@@ -89,25 +89,29 @@ export function freeName(input, bpm) {
   }
 }
 
-export function checkOptions({ bpm, every = 4, melt = 1, offset = 0 }) {
+export function checkOptions({ bpm, every = 4, melt = 1, offset = 0, start = 0, length, blocks = "fine" }) {
   if (!(bpm >= 40 && bpm <= 300)) throw new Error("bpm must be between 40 and 300.");
   if (!(every >= 1 && every <= 64)) throw new Error("every must be between 1 and 64 bars.");
   if (!(melt >= 0 && melt <= every)) throw new Error("melt must be between 0 and the value of every.");
   if (!(offset >= 0)) throw new Error("offset must be 0 or more seconds.");
-  return { bpm, every, melt, offset };
+  if (!(start >= 0)) throw new Error("start must be 0 or more seconds.");
+  if (length !== undefined && !(length >= 0.5)) throw new Error("length must be at least 0.5 seconds.");
+  if (blocks !== "fine" && blocks !== "big") throw new Error("blocks must be fine or big.");
+  return { bpm, every, melt, offset, start, blocks, ...(length === undefined ? {} : { length }) };
 }
 
 export async function datamosh({ input, output, log = () => {}, ...options }) {
-  const { bpm, every, melt, offset } = checkOptions(options);
+  const { bpm, every, melt, offset, start, length, blocks } = checkOptions(options);
   input = path.resolve(input);
   if (!fs.existsSync(input)) throw new Error(`Video not found: ${input}`);
   output = output ? path.resolve(output) : freeName(input, bpm);
   if (fs.existsSync(output)) throw new Error(`Output already exists: ${output}`);
   const ffmpeg = findFfmpeg();
+  const source = [...(start ? ["-ss", String(start)] : []), ...(length ? ["-t", String(length)] : []), "-i", input];
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), "datamosh-"));
   try {
     let info = "";
-    await run(ffmpeg, ["-i", input, "-map", "0:v:0", "-frames:v", "1", "-f", "framecrc", "-"], (d) => { info += d; });
+    await run(ffmpeg, [...source, "-map", "0:v:0", "-frames:v", "1", "-f", "framecrc", "-"], (d) => { info += d; });
     const tb = /#tb 0: (\d+)\/(\d+)/.exec(info);
     if (!tb) throw new Error("The frame rate could not be read.");
     const [den, num] = [Number(tb[1]), Number(tb[2])], rate = `${num}/${den}`, fps = num / den;
@@ -115,7 +119,7 @@ export async function datamosh({ input, output, log = () => {}, ...options }) {
     log("1/4 Finding cuts");
     const diff = [], size = W * H;
     let last = null, frame = Buffer.alloc(size), fill = 0;
-    await run(ffmpeg, ["-i", input, "-map", "0:v:0", "-r", rate, "-vf", `scale=${W}:${H}:flags=fast_bilinear,format=gray`, "-f", "rawvideo", "-"], (d) => {
+    await run(ffmpeg, [...source, "-map", "0:v:0", "-r", rate, "-vf", `scale=${W}:${H}:flags=fast_bilinear,format=gray`, "-f", "rawvideo", "-"], (d) => {
       for (let i = 0; i < d.length;) {
         const n = Math.min(size - fill, d.length - i);
         d.copy(frame, fill, i, i + n); fill += n; i += n;
@@ -132,8 +136,10 @@ export async function datamosh({ input, output, log = () => {}, ...options }) {
 
     log(`2/4 Encoding (${cuts.length} cuts, ${resets.length} phrases)`);
     const base = path.join(temp, "base.m4v"), moshed = path.join(temp, "moshed.m4v");
-    const scale = "scale='if(gte(iw,ih),-2,trunc(min(1080,iw)/2)*2)':'if(gte(iw,ih),trunc(min(1080,ih)/2)*2,-2)':flags=bicubic";
-    await run(ffmpeg, ["-i", input, "-map", "0:v:0", "-r", rate, "-vf", scale, "-c:v", "mpeg4", "-q:v", "3", "-g", "99999", "-bf", "0",
+    // Output is capped at 1080 on the short side. Fine blocks are made by moshing at twice that size.
+    const fit = (cap, k) => `scale='if(gte(iw,ih),-2,trunc(min(${cap},iw)/2)*${2 * k})':'if(gte(iw,ih),trunc(min(${cap},ih)/2)*${2 * k},-2)':flags=bicubic`;
+    const scale = fit(1080, blocks === "fine" ? 2 : 1), shrink = blocks === "fine" ? ",scale='trunc(iw/4)*2':'trunc(ih/4)*2':flags=area" : "";
+    await run(ffmpeg, [...source, "-map", "0:v:0", "-r", rate, "-vf", scale, "-c:v", "mpeg4", "-q:v", "3", "-g", "99999", "-bf", "0",
       "-strict", "-2", "-sc_threshold", "1000000000", "-pix_fmt", "yuv420p",
       "-force_key_frames", keys.map((k) => Math.max(0, (k - 0.4) / fps).toFixed(5)).join(","), "-f", "m4v", base]);
 
@@ -148,7 +154,7 @@ export async function datamosh({ input, output, log = () => {}, ...options }) {
 
     log("4/4 Exporting");
     const done = path.join(temp, "out.mp4");
-    await run(ffmpeg, ["-f", "m4v", "-i", moshed, "-i", input, "-map", "0:v:0", "-map", "1:a:0?", "-vf", `settb=1/${num},setpts=N*${den}`, "-r", rate,
+    await run(ffmpeg, ["-f", "m4v", "-i", moshed, ...source, "-map", "0:v:0", "-map", "1:a:0?", "-vf", `settb=1/${num},setpts=N*${den}${shrink}`, "-r", rate,
       "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-g", "30", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", done]);
     fs.copyFileSync(done, output, fs.constants.COPYFILE_EXCL);
     return { output, frames: order.length, cuts: cuts.length, phrases: resets.length };
@@ -177,12 +183,12 @@ export function readJob(id) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const s = { type: "string" };
-  const { values: v, positionals } = parseArgs({ allowPositionals: true, options: { bpm: s, every: s, melt: s, offset: s, output: s, job: s } });
+  const { values: v, positionals } = parseArgs({ allowPositionals: true, options: { bpm: s, every: s, melt: s, offset: s, start: s, length: s, blocks: s, output: s, job: s } });
   const save = (state) => { if (v.job) fs.writeFileSync(jobFile(v.job), JSON.stringify(state)); };
   const n = (x) => (x === undefined ? undefined : Number(x));
   try {
-    if (!positionals[0]) throw new Error("Usage: node datamosh.mjs VIDEO --bpm 148 [--every 4] [--melt 1] [--offset 0] [--output FILE]");
-    const result = await datamosh({ input: positionals[0], output: v.output, bpm: n(v.bpm), every: n(v.every), melt: n(v.melt), offset: n(v.offset),
+    if (!positionals[0]) throw new Error("Usage: node datamosh.mjs VIDEO --bpm 148 [--every 4] [--melt 1] [--offset 0] [--start 0] [--length SECONDS] [--blocks fine|big] [--output FILE]");
+    const result = await datamosh({ input: positionals[0], output: v.output, bpm: n(v.bpm), every: n(v.every), melt: n(v.melt), offset: n(v.offset), start: n(v.start), length: n(v.length), blocks: v.blocks,
       log: (step) => { console.log(step); save({ status: "running", step, output: v.output }); } });
     save({ status: "complete", ...result });
     console.log(`DONE: ${result.output}`);

@@ -23,6 +23,8 @@ Datamosh any video in time with your song. Drag a video onto the icon, type the 
 
 **Windows:** drag a video onto `DATAMOSH.cmd` and type the BPM.
 
+**Inside VEGAS Pro:** see [the add-on](#vegas-pro-add-on) below.
+
 **Terminal:**
 
 ```
@@ -37,13 +39,31 @@ The new file saves next to the original as `my video datamosh 148bpm.mp4`.
 | `--every` | Phrase length in bars | 4 |
 | `--melt` | Bars that melt at the end of each phrase | 1 |
 | `--offset` | Time of the first downbeat in seconds | 0 |
+| `--blocks` | `fine` or `big` glitch blocks | fine |
+| `--start` | Where to start in the video, in seconds | 0 |
+| `--length` | How many seconds to use | the whole video |
 | `--output` | Where to save the file | next to the original |
 
 For a heavier look, try `--every 2 --melt 1`.
 
+## VEGAS Pro add-on
+
+Datamosh a clip without leaving the timeline. Works with VEGAS Pro 14 and up in theory. It was built against VEGAS Pro 23.
+
+1. Do the setup above
+2. Double-click `INSTALL FOR VEGAS.cmd`
+3. In VEGAS, select one or more video clips
+4. Go to **Tools > Scripting > Datamosh to BPM** and type the BPM
+
+- Only the part of the video you used gets moshed, not the whole source file
+- The melt lines up with your song on the timeline. If the song doesn't start at 0:00, type when it does.
+- The result goes in as a second take, so you can switch back to the original any time
+
+It's new. If something breaks, open an issue.
+
 ## Good to know
 
-- Output is capped at 1080p. The blocks look better that way.
+- Output is capped at 1080p
 - It assumes 4/4.
 - Footage with lots of cuts and movement moshes hardest.
 - You need rights to any footage you publish.
@@ -52,6 +72,6 @@ For a heavier look, try `--every 2 --melt 1`.
 
 Listen to **middeko** on [Spotify](https://open.spotify.com/artist/6eRXVe0pLepek07oUikflN). If you make something with this, use one of my songs under it and tag me on X at [@middeko](https://x.com/middeko).
 
-Example frame: footage from *Dysphoria* (2026 short film), moshed with this script and edited in VEGAS Pro.
+Example frame: from *Dysphoria* (2026), a short film by [@viszol.00](https://www.instagram.com/viszol.00/), moshed and edited in VEGAS Pro.
 
 MIT license.
