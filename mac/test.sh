@@ -10,3 +10,7 @@ printf 'do=listen\ninput=%s\n' "$PWD/example.jpg" > "$H/jobs/2.job"; "$A/Content
 F="$H/ffmpeg"; "$F" -v error -y -f lavfi -i "testsrc2=s=1280x720:r=30:d=6" -f lavfi -i "aevalsrc='sin(2*PI*55*t)*exp(-12*mod(t,0.405405))':d=6" -c:v libx264 -pix_fmt yuv420p -c:a aac "$W/it's \"a\" test.mp4" || exit 1
 printf 'do=mosh\ninput=%s\noutput=%s\nbpm=148\nevery=2\nmelt=1\n' "$W/it's \"a\" test.mp4" "$W/out.mp4" > "$H/jobs/3.job"; open -W -n "$A"; cat "$H/jobs/3.status"; ls -la "$W"; [ -s "$W/out.mp4" ] || exit 1
 open -n "$A" --args "$W/it's \"a\" test.mp4"; sleep 40; screencapture -x screen.png; pgrep -l Datamosh afplay; pgrep -q Datamosh || exit 1
+mkdir -p "$HOME/Library/Preferences/Adobe/After Effects/25.0"; sudo mkdir -p "/Applications/Adobe Premiere Pro 2025" "/Applications/DaVinci Resolve"
+"./INSTALL ADD-ONS ON MAC.command" || exit 1
+codesign --verify --deep --strict /Applications/Datamosh.app || exit 1
+[ -f "$HOME/Library/Preferences/Adobe/After Effects/25.0/Scripts/ScriptUI Panels/Datamosh to BPM.jsx" ] && [ -f "$HOME/Library/Application Support/Adobe/CEP/extensions/com.middeko.beatdatamosh/META-INF/signatures.xml" ] && [ -f "$HOME/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Scripts/Utility/Datamosh to BPM.lua" ] || exit 1

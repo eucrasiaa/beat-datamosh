@@ -30,7 +30,23 @@ The first time, it downloads FFmpeg by itself, about 114 MB. After that it works
 
 If Windows says it protected your PC, click **More info**, then **Run anyway**. It says that because the app isn't signed. The code is all here if you want to read it first, and `app/build.cmd` builds the same app yourself.
 
-Works with any video editor. It takes a normal video file and gives you back a normal mp4.
+## Get it (Mac)
+
+**[Download for Apple chips](https://github.com/middeko/beat-datamosh/raw/main/Datamosh-Mac-Apple.zip)** or **[for Intel](https://github.com/middeko/beat-datamosh/raw/main/Datamosh-Mac-Intel.zip)**
+
+1. Unzip it, move **Datamosh** to Applications and open it
+2. Your Mac will block it the first time, because the app isn't notarized by Apple. Go to **System Settings > Privacy & Security**, scroll down and click **Open Anyway**.
+3. It works like the Windows one. The first time, it downloads FFmpeg by itself.
+
+**Final Cut Pro:** export from Datamosh, then click **Send to Final Cut**. The video shows up in an event called Datamosh.
+
+**After Effects, Premiere Pro and Resolve Studio on Mac:** [download the whole folder](https://github.com/middeko/beat-datamosh/archive/refs/heads/main.zip) and unzip it. Open Terminal, type `bash` and a space, drag `INSTALL ADD-ONS ON MAC.command` onto the window and press Return.
+
+The Mac app is tested on macOS 15. The Mac add-ons and the Final Cut button are new and haven't been tried inside those editors yet.
+
+## In any editor
+
+It takes a normal video file and gives you back a normal mp4.
 
 It melts twice as long before the drop, and the picture comes back clean the moment it hits.
 
@@ -67,7 +83,7 @@ Every style feeds the picture a different order of movement while it melts.
 
 **Inside After Effects or VEGAS Pro:** see the [After Effects](#after-effects-add-on-windows) and [VEGAS](#vegas-pro-add-on) add-ons below.
 
-**Mac, Linux or terminal:** install [Node.js](https://nodejs.org) 22 or newer and [FFmpeg](https://ffmpeg.org/download.html), then run
+**Linux or terminal:** install [Node.js](https://nodejs.org) 22 or newer and [FFmpeg](https://ffmpeg.org/download.html), then run
 
 ```
 node datamosh.mjs "my video.mp4" --bpm 148

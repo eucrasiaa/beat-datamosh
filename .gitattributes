@@ -4,3 +4,6 @@
 *.ttf binary
 *.ico binary
 *.zxp binary
+*.command -text
+*.zip binary
+*.icns binary
