@@ -65,7 +65,7 @@ Every style feeds the picture a different order of movement while it melts.
 
 **No window:** [download the whole folder](https://github.com/middeko/beat-datamosh/archive/refs/heads/main.zip), unzip it, drag a video onto `DATAMOSH.cmd` and type the BPM. The first run downloads about 200 MB that it needs.
 
-**Inside VEGAS Pro:** see [the add-on](#vegas-pro-add-on) below.
+**Inside After Effects or VEGAS Pro:** see the [After Effects](#after-effects-add-on-windows) and [VEGAS](#vegas-pro-add-on) add-ons below.
 
 **Mac, Linux or terminal:** install [Node.js](https://nodejs.org) 22 or newer and [FFmpeg](https://ffmpeg.org/download.html), then run
 
@@ -103,11 +103,11 @@ Datamosh a clip without leaving the timeline. Works with VEGAS Pro 14 and up in 
 
 It's new. If something breaks, open an issue.
 
-## After Effects add-on (test version, Windows)
+## After Effects add-on (Windows)
 
-A panel that datamoshes your comp and puts the result back in it. It hasn't been tested inside After Effects yet.
+A panel that datamoshes your comp and puts the result back in it.
 
-1. Unzip the whole folder and double-click `INSTALL FOR AFTER EFFECTS.cmd`
+1. [Download the whole folder](https://github.com/middeko/beat-datamosh/archive/refs/heads/main.zip), unzip it and double-click `INSTALL FOR AFTER EFFECTS.cmd`
 2. In After Effects, turn on **Allow Scripts to Write Files** in **Edit > Preferences > Scripting & Expressions**
 3. Restart it and open **Window > Datamosh to BPM.jsx**
 4. Select the layer with your song and hit **Listen**, or type the BPM

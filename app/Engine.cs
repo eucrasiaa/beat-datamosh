@@ -241,7 +241,8 @@ namespace BeatDatamosh
         public string Mosh(Moshed m, Settings s, double fps, CancellationToken stop)
         {
             string path = Path.Combine(m.Folder, "mosh-" + Guid.NewGuid().ToString("N") + ".m4v"); int count = m.At.Length;
-            var cuts = Enumerable.Range(0, count).Where(k => m.IsKey[k] && !m.Resets.Contains(k)).ToList(); var clean = new HashSet<int>();
+            var clean = new HashSet<int>(Enumerable.Range(0, count).Where(k => m.IsKey[k] && m.Resets.Any(r => r > 0 && k > r && k <= r + 3))); // a cut just after the beat would smear over the clean picture
+            var cuts = Enumerable.Range(0, count).Where(k => m.IsKey[k] && !clean.Contains(k) && !m.Resets.Contains(k)).ToList();
             // Spread the cuts that stay clean evenly through the video.
             for (int i = 0; i < cuts.Count; i++) if (Math.Floor((i + 1) * s.Smear + 1e-9) <= Math.Floor(i * s.Smear + 1e-9)) clean.Add(cuts[i]);
             var order = Plan(count, m.IsKey, m.Diff, m.Resets.Where(r => r < count).ToList(), clean, fps, 240 / s.Bpm, s.Every, Math.Min(s.Melt, s.Every), s.Loop, s.Style, s.Drop < 0 ? -1 : m.Resets.Where(r => r > 0).OrderBy(r => Math.Abs(r - s.Drop * fps)).FirstOrDefault(r => Math.Abs(r - s.Drop * fps) < 3) - (m.Resets.Any(r => r > 0 && Math.Abs(r - s.Drop * fps) < 3) ? 0 : 1));

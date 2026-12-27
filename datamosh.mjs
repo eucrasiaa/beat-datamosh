@@ -44,7 +44,8 @@ export function findCuts(diff) {
 
 // Returns, for each output frame, the index of the coded frame to use.
 export function plan({ count, isKey, diff, resets, fps, barSeconds, every, melt }) {
-  const keep = new Set(resets);
+  // A cut just after the beat stays clean too, or it would smear over the clean picture.
+  const keep = new Set(resets.flatMap((r) => (r > 0 ? [r, r + 1, r + 2, r + 3] : [r])));
   const out = Array.from({ length: count }, (_, k) => (isKey[k] && !keep.has(k) && k + 1 < count ? k + 1 : k));
   const score = new Float64Array(Math.max(0, count - LOOP));
   for (let s = 0; s < score.length; s++) {

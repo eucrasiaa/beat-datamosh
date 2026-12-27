@@ -110,12 +110,12 @@
     }
     function area() {
         var c = comp(), from = c.workAreaStart, folder; if (c.workAreaDuration < 0.5) throw new Error("The work area is too short. It needs at least half a second.");
-        var ask = choices(from, c.workAreaDuration); folder = saveFolder(); ask.output = freeName(folder, c.name, ask.bpm).fsName;
+        var long_ = c.workAreaDuration, ask = choices(from, long_); folder = saveFolder(); ask.output = freeName(folder, c.name, ask.bpm).fsName;
         var job = { label: c.name, ask: ask };
         job.before = function () { say("Rendering the work area. After Effects will be busy until it's done.", 0); job.temp = render(c, folder); ask.input = job.temp.fsName; };
         job.done = function (a) {
             app.beginUndoGroup("Datamosh to BPM");
-            try { var item = bring(a[1]), n = c.layers.add(item); n.moveToBeginning(); n.startTime = from; if (n.hasAudio) n.audioEnabled = false; if (Math.abs(c.pixelAspect - 1) > 0.001) item.pixelAspect = c.pixelAspect; n.property("ADBE Transform Group").property("ADBE Scale").setValue([100 * c.width / item.width, 100 * c.height / item.height]); }
+            try { var item = bring(a[1]), n = c.layers.add(item); n.moveToBeginning(); n.startTime = from; if (n.outPoint > from + long_) n.outPoint = from + long_; if (n.hasAudio) n.audioEnabled = false; if (Math.abs(c.pixelAspect - 1) > 0.001) item.pixelAspect = c.pixelAspect; n.property("ADBE Transform Group").property("ADBE Scale").setValue([100 * c.width / item.width, 100 * c.height / item.height]); }
             finally { app.endUndoGroup(); }
             say("Done. It's the top layer. Hide it to see the original.", 1);
         };
