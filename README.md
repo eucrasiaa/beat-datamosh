@@ -28,6 +28,8 @@ Datamosh any video in time with your song. Drag a video onto the icon, type the 
 
 If you already have FFmpeg on your PATH, it uses yours and downloads nothing. If not, it gets FFmpeg by itself the first time, about 114 MB. After that it works offline.
 
+Want to try it first? [Mosh one in your browser](https://middeko.github.io/beat-datamosh/). Nothing gets uploaded.
+
 A small window with my newest song opens with the app. Click **Don't open this again** and it stays off.
 
 If Windows says it protected your PC, click **More info**, then **Run anyway**. It says that because the app isn't signed. The code is all here if you want to read it first, and `app/build.cmd` builds the same app yourself.
