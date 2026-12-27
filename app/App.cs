@@ -231,6 +231,34 @@ namespace BeatDatamosh
         }
     }
 
+    // Opens with the app: middeko and the newest song, playing. One click turns it off for good.
+    class Song : Form
+    {
+        readonly Image face, cover; readonly Font big = Look.Torn(46), title = Look.Torn(27), small = Look.Body(16); System.Media.SoundPlayer sound; string wav; bool quiet; readonly Press page = new Press("Open my artist page", true, 19), play = new Press("Pause", false, 16), never = new Press("Don't open this again", false, 16), close = new Press("Close", false, 16);
+        public Song()
+        {
+            using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("middeko.png")) using (var i = Image.FromStream(s)) face = new Bitmap(i);
+            using (var i = Image.FromFile(Latest.Cover)) cover = new Bitmap(i);
+            Text = "middeko"; BackColor = Look.Bone; AutoScaleMode = AutoScaleMode.None; ClientSize = new Size(Look.P(440), Look.P(338)); FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = MinimizeBox = false; ShowInTaskbar = false; StartPosition = FormStartPosition.CenterParent; DoubleBuffered = true; KeyPreview = true;
+            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+            Controls.AddRange(new Control[] { page, play, never, close }); page.SetBounds(Look.P(24), Look.P(232), Look.P(392), Look.P(50)); int y = Look.P(294), h = Look.P(28); play.SetBounds(Look.P(18), y, play.Wide(), h); never.SetBounds((ClientSize.Width - never.Wide()) / 2, y, never.Wide(), h); close.SetBounds(ClientSize.Width - Look.P(18) - close.Wide(), y, close.Wide(), h);
+            page.Click += delegate { try { Process.Start(Latest.Artist); } catch { } }; close.Click += delegate { Close(); }; never.Click += delegate { Latest.Never(true); Close(); }; play.Click += delegate { quiet = !quiet; Sound(); };
+            KeyDown += delegate (object s, KeyEventArgs e) { if (e.KeyCode == Keys.Escape) Close(); }; FormClosed += delegate { quiet = true; Sound(); face.Dispose(); cover.Dispose(); };
+        }
+        public void Play(string file) { wav = file; Sound(); }
+        void Sound()
+        {
+            if (sound != null) { try { sound.Stop(); sound.Dispose(); } catch { } sound = null; } if (!IsDisposed) play.Say(quiet ? "Play" : "Pause");
+            if (!quiet && wav != null) try { sound = new System.Media.SoundPlayer(wav); sound.Load(); sound.PlayLooping(); } catch { sound = null; }
+        }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics; g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic; int s = Look.P(188), x = Look.P(24), y = Look.P(24); g.DrawImage(cover, new Rectangle(x, y, s, s));
+            int fw = Look.P(150), fh = fw * face.Height / face.Width; g.DrawImage(face, new Rectangle(Look.P(248), Look.P(14), fw, fh)); float tx = Look.P(230), tw = ClientSize.Width - tx - Look.P(12);
+            Look.Text(g, "middeko", big, Look.Bruise, new RectangleF(tx, Look.P(138), tw, Look.P(50)), Look.Fit); Look.Text(g, Latest.Name, title, Look.Lip, new RectangleF(tx, Look.P(184), tw, Look.P(34)), Look.Fit);
+        }
+    }
+
     class Main : Form
     {
         static readonly double[] Bars = { 1, 2, 4, 8, 16 }, Share = { 0, .125, .25, .375, .5, .75, 1 }, Sizes = { 2, 1.5, 1, .66, .5 };
@@ -264,11 +292,11 @@ namespace BeatDatamosh
             DragEnter += delegate (object s, DragEventArgs e) { e.Effect = e.Data.GetDataPresent(DataFormats.FileDrop) && !exporting ? DragDropEffects.Copy : DragDropEffects.None; };
             DragDrop += delegate (object s, DragEventArgs e) { var f = e.Data.GetData(DataFormats.FileDrop) as string[]; if (f != null && f.Length > 0 && !exporting) BeginInvoke((Action)(() => Open(f[0]))); };
             wait.Tick += delegate { wait.Stop(); Preview(); }; Resize += delegate { Place(); }; Ready(); Place();
-            Shown += delegate { Start(file); };
+            Shown += delegate { Start(file); if (file == null && !Latest.Off) Greet(); };
             FormClosing += delegate (object s, FormClosingEventArgs e)
             {
                 if (exporting && e.CloseReason == CloseReason.UserClosing && MessageBox.Show(this, "It's still exporting. Close anyway? The unfinished file will be deleted.", "beat-datamosh", MessageBoxButtons.YesNo) == DialogResult.No) { e.Cancel = true; return; }
-                closing.Cancel(); previewStop.Cancel(); if (exportStop != null) exportStop.Cancel(); picture.Hush(); Monitor.TryEnter(gate, 3000); if (cache != null) cache.Dispose(); try { if (wav != null) File.Delete(wav); } catch { }
+                closing.Cancel(); previewStop.Cancel(); if (exportStop != null) exportStop.Cancel(); picture.Hush(); Monitor.TryEnter(gate, 3000); if (cache != null) cache.Dispose(); if (hello != null) hello.Close(); try { if (wav != null) File.Delete(wav); if (tune != null) File.Delete(tune); } catch { }
             };
         }
         static string Beats(double b) { if (b == 0) return "never"; if (b % 4 == 0) return b == 4 ? "1 bar" : b / 4 + " bars"; if (b == .5) return "half a beat"; if (b > 4) return (b / 4).ToString("0.##", CultureInfo.InvariantCulture) + " bars"; return b == 1 ? "1 beat" : b.ToString("0.##", CultureInfo.InvariantCulture) + " beats"; }
@@ -299,6 +327,17 @@ namespace BeatDatamosh
         void UI(Action a) { try { if (!IsDisposed && IsHandleCreated) BeginInvoke(a); } catch (InvalidOperationException) { } }
         void Work(Action a) { var t = new Thread(() => a()) { IsBackground = true }; t.Start(); }
 
+        // The newest song is looked up in the background, so the app never waits for it.
+        Song hello; string tune;
+        void Greet()
+        {
+            Work(delegate
+            {
+                Latest.Load(); if (Latest.Name == null) return; UI(() => { if (closing.IsCancellationRequested || video != null) return; hello = new Song(); hello.FormClosed += delegate { hello = null; }; hello.Show(this); hello.SetBounds(Left + (Width - hello.Width) / 2, Top + (Height - hello.Height) / 2, 0, 0, BoundsSpecified.Location); });
+                Engine e; while ((e = engine) == null) { if (closing.IsCancellationRequested) return; Thread.Sleep(150); }
+                try { string w = Path.Combine(Path.GetTempPath(), "datamosh-song-" + Process.GetCurrentProcess().Id + ".wav"); e.Wav(Latest.Clip, w, closing.Token); tune = w; UI(() => { if (hello != null && video == null) hello.Play(w); }); } catch { }
+            });
+        }
         void Start(string file)
         {
             picture.Say("Starting"); Work(delegate
@@ -311,7 +350,7 @@ namespace BeatDatamosh
         void Choose() { if (engine == null || exporting) return; using (var d = new OpenFileDialog { Title = "Choose a video", Filter = "Video|*.mp4;*.mov;*.mkv;*.avi;*.webm;*.m4v;*.wmv;*.mpg;*.mpeg;*.mts;*.m2ts;*.gif|Every file|*.*" }) if (d.ShowDialog(this) == DialogResult.OK) Open(d.FileName); }
         void Open(string file)
         {
-            if (engine == null || exporting) return; if (IsSong(file)) { if (video != null) Song(file); else picture.Say("Drop a video in first, then the song."); return; } previewStop.Cancel(); picture.Clear(); picture.Say("Opening " + Path.GetFileName(file)); Say(null); var e = engine;
+            if (engine == null || exporting) return; if (IsSong(file)) { if (video != null) Song(file); else picture.Say("Drop a video in first, then the song."); return; } previewStop.Cancel(); if (hello != null) hello.Close(); picture.Clear(); picture.Say("Opening " + Path.GetFileName(file)); Say(null); var e = engine;
             Work(delegate
             {
                 try { var v = e.Probe(file, closing.Token); if (v.Seconds < .5) throw new Exception("That video is too short. It needs at least half a second."); UI(() => { video = v; saveTo = Path.GetDirectoryName(file); Text = Path.GetFileName(file) + " - beat-datamosh"; hint.Text = "Hold it to see it before"; spotAt = 0; drop = -1; song.Say("Add a song"); Spots(); Ready(); Place(); if (v.Audio) Hear(); else { Say("No sound in this one. Add a song and it finds the beat."); Preview(); } }); }

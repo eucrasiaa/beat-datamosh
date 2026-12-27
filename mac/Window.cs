@@ -114,6 +114,28 @@ namespace BeatDatamosh
         protected override void OnKeyUp(KeyEventArgs e) { held = false; base.OnKeyUp(e); }
     }
 
+    // Opens with the app: middeko and the newest song, playing. One click turns it off for good.
+    class Song : Window
+    {
+        Process sound; bool quiet, gone; readonly Press play = new Press("Pause", false, 16);
+        public Song()
+        {
+            Title = "middeko"; Width = 440; Height = 338; CanResize = false; ShowInTaskbar = false; Background = Look.Bone; WindowStartupLocation = WindowStartupLocation.CenterOwner; var all = new Canvas(); Content = all;
+            Action<Control, double, double, double, double> put = (c, x, y, w, h) => { c.Width = w; c.Height = h; Canvas.SetLeft(c, x); Canvas.SetTop(c, y); all.Children.Add(c); };
+            put(new Image { Source = new Bitmap(Latest.Cover), Stretch = Stretch.Fill }, 24, 24, 188, 188); using (var s = AssetLoader.Open(new Uri("avares://Datamosh/middeko.png"))) put(new Image { Source = new Bitmap(s) }, 248, 14, 150, 128);
+            put(Look.Note("middeko", 46, Look.Bruise, Look.Torn), 230, 134, 206, 56); var name = Look.Note(Latest.Name, 27, Look.Lip, Look.Torn); name.TextWrapping = TextWrapping.NoWrap; name.TextTrimming = TextTrimming.CharacterEllipsis; put(name, 230, 182, 198, 36);
+            var page = new Press("Open my artist page", true, 19); put(page, 24, 232, 392, 50); page.Click += delegate { try { var p = new ProcessStartInfo("/usr/bin/open") { UseShellExecute = false }; p.ArgumentList.Add(Latest.Artist); Process.Start(p); } catch { } };
+            Press never = new Press("Don't open this again", false, 16), close = new Press("Close", false, 16); var foot = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") }; never.HorizontalAlignment = HorizontalAlignment.Center; Grid.SetColumn(never, 1); Grid.SetColumn(close, 2); foot.Children.Add(play); foot.Children.Add(never); foot.Children.Add(close); put(foot, 22, 294, 396, 28);
+            play.Click += delegate { quiet = !quiet; Sound(); }; never.Click += delegate { Latest.Never(true); Close(); }; close.Click += delegate { Close(); }; KeyDown += (s, e) => { if (e.Key == Key.Escape) Close(); }; Opened += delegate { Sound(); }; Closed += delegate { gone = true; Sound(); };
+            new DispatcherTimer(TimeSpan.FromMilliseconds(300), DispatcherPriority.Background, delegate { if (!quiet && !gone && sound != null && sound.HasExited) Sound(); }).Start();
+        }
+        void Sound()
+        {
+            if (sound != null) { try { sound.Kill(); } catch { } sound.Dispose(); sound = null; } play.Say(quiet ? "Play" : "Pause"); if (quiet || gone || !OperatingSystem.IsMacOS()) return;
+            try { var p = new ProcessStartInfo("/usr/bin/afplay") { UseShellExecute = false }; p.ArgumentList.Add("-v"); p.ArgumentList.Add("0.6"); p.ArgumentList.Add(Latest.Clip); sound = Process.Start(p); } catch { sound = null; }
+        }
+    }
+
     class Main : Window
     {
         static readonly double[] Bars = { 1, 2, 4, 8, 16 }, Share = { 0, .125, .25, .375, .5, .75, 1 }, Sizes = { 2, 1.5, 1, .66, .5 };
@@ -140,8 +162,8 @@ namespace BeatDatamosh
             go.Click += delegate { if (exporting) exportStop.Cancel(); else Export(); }; open.Click += delegate { try { var p = new ProcessStartInfo("/usr/bin/open") { UseShellExecute = false }; p.ArgumentList.Add("-R"); p.ArgumentList.Add(saved); Process.Start(p); } catch { } };
             cut.Click += delegate { string f = saved; var e = engine; Say("Opening Final Cut. It lands in an event called Datamosh."); Work(delegate { try { FinalCut.Send(e, f); } catch (Exception x) { UI(() => Say("Final Cut didn't take it. Drag the file in instead. " + x.Message)); } }); };
             DragDrop.SetAllowDrop(this, true); AddHandler(DragDrop.DragOverEvent, (s, e) => { e.DragEffects = e.Data.Contains(DataFormats.Files) && !exporting ? DragDropEffects.Copy : DragDropEffects.None; }); AddHandler(DragDrop.DropEvent, (s, e) => { var f = e.Data.GetFiles(); var x = f == null ? null : f.FirstOrDefault(); if (x != null && !exporting) Open(x.TryGetLocalPath()); });
-            wait.Tick += delegate { wait.Stop(); Preview(); }; Ready(); Opened += delegate { Start(file); };
-            Closing += delegate { closing.Cancel(); previewStop.Cancel(); if (exportStop != null) exportStop.Cancel(); picture.Hush(); Monitor.TryEnter(gate, 3000); if (cache != null) cache.Dispose(); try { if (wav != null) File.Delete(wav); } catch { } };
+            wait.Tick += delegate { wait.Stop(); Preview(); }; Ready(); Opened += delegate { Start(file); if (file == null && !Latest.Off) Greet(); };
+            Closing += delegate { if (hello != null) hello.Close(); closing.Cancel(); previewStop.Cancel(); if (exportStop != null) exportStop.Cancel(); picture.Hush(); Monitor.TryEnter(gate, 3000); if (cache != null) cache.Dispose(); try { if (wav != null) File.Delete(wav); } catch { } };
         }
         // The first thing fills the row, the rest keep their size.
         static Grid Row(double gap, Thickness margin, params Control[] c) { var g = new Grid { Margin = margin, ColumnDefinitions = new ColumnDefinitions("*" + string.Concat(Enumerable.Repeat(",Auto", c.Length - 1))) }; for (int i = 0; i < c.Length; i++) { if (i > 0) c[i].Margin = new Thickness(gap, 0, 0, 0); c[i].VerticalAlignment = VerticalAlignment.Center; Grid.SetColumn(c[i], i); g.Children.Add(c[i]); } return g; }
@@ -154,6 +176,9 @@ namespace BeatDatamosh
         void UI(Action a) { Dispatcher.UIThread.Post(a); }
         void Work(Action a) { new Thread(() => a()) { IsBackground = true }.Start(); }
 
+        // The newest song is looked up in the background, so the app never waits for it.
+        Song hello;
+        void Greet() { Work(delegate { Latest.Load(); if (Latest.Name != null) UI(() => { if (closing.IsCancellationRequested || video != null) return; hello = new Song(); hello.Closed += delegate { hello = null; }; hello.Show(this); }); }); }
         void Start(string file)
         {
             picture.Say("Starting"); Work(delegate
@@ -167,7 +192,7 @@ namespace BeatDatamosh
         async void Choose() { if (engine == null || exporting) return; string f = await Pick("Choose a video", new[] { "*.mp4", "*.mov", "*.mkv", "*.avi", "*.webm", "*.m4v", "*.mpg", "*.mts", "*.m2ts", "*.gif" }); if (f != null) Open(f); }
         void Open(string file)
         {
-            if (file == null || engine == null || exporting) return; if (IsSong(file)) { if (video != null) Song(file); else picture.Say("Drop a video in first, then the song."); return; } previewStop.Cancel(); picture.Clear(); picture.Say("Opening " + Path.GetFileName(file)); Say(null); saved = null; var e = engine;
+            if (file == null || engine == null || exporting) return; if (IsSong(file)) { if (video != null) Song(file); else picture.Say("Drop a video in first, then the song."); return; } previewStop.Cancel(); if (hello != null) hello.Close(); picture.Clear(); picture.Say("Opening " + Path.GetFileName(file)); Say(null); saved = null; var e = engine;
             Work(delegate
             {
                 try { var v = e.Probe(file, closing.Token); if (v.Seconds < .5) throw new Exception("That video is too short. It needs at least half a second."); UI(() => { video = v; saveTo = Path.GetDirectoryName(file); Title = Path.GetFileName(file) + " - beat-datamosh"; spotAt = 0; drop = -1; song.Say("Add a song"); Spots(); Ready(); if (v.Audio) Hear(); else { Say("No sound in this one. Add a song and it finds the beat."); Preview(); } }); }

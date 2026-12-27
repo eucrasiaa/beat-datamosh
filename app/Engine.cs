@@ -293,6 +293,7 @@ namespace BeatDatamosh
             return list;
         }
 
+        public void Wav(string song, string wav, CancellationToken stop) { Run("-v error -y -i " + Quote(song) + " -af volume=0.6 -ac 2 -ar 44100 -f wav " + Quote(wav), stop, null, null); }
         public void Sound(VideoInfo v, double start, double length, string wav, CancellationToken stop)
         {
             Run("-v error -y " + (v.Song == null ? Source(v, start, length) : Source(new VideoInfo { Path = v.Song }, start, length)) + "-map 0:a:0 -af apad -t " + N(length) + " -ac 2 -ar 44100 -c:a pcm_s16le " + Quote(wav), stop, null, null);

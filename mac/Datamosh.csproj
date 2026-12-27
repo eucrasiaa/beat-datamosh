@@ -6,7 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia.Desktop" Version="11.2.3" /><PackageReference Include="Avalonia.Themes.Simple" Version="11.2.3" />
-    <Compile Include="../app/Engine.cs;../app/Listen.cs;../app/Jobs.cs" />
-    <AvaloniaResource Include="../app/redaction-10.ttf" Link="redaction-10.ttf" /><AvaloniaResource Include="../app/redaction-50.ttf" Link="redaction-50.ttf" />
+    <Compile Include="../app/Engine.cs;../app/Listen.cs;../app/Jobs.cs;../app/Latest.cs" />
+    <AvaloniaResource Include="../app/middeko.png" Link="middeko.png" /><AvaloniaResource Include="../app/redaction-10.ttf" Link="redaction-10.ttf" /><AvaloniaResource Include="../app/redaction-50.ttf" Link="redaction-50.ttf" />
   </ItemGroup>
 </Project>
