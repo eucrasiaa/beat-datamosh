@@ -198,7 +198,7 @@ namespace BeatDatamosh
         protected override void Dispose(bool d) { Hush(); tick.Dispose(); base.Dispose(d); }
     }
 
-    // FFmpeg does the video reading and writing. It's fetched once, checked, and kept in one folder.
+    // FFmpeg does the video reading and writing. Yours is used if it's on your PATH. If not, it's fetched once, checked, and kept in one folder.
     static class Tools
     {
         const string Url = "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-9.1-essentials_build.zip", Hash = "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd", Latest = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip";
@@ -206,8 +206,8 @@ namespace BeatDatamosh
         static bool Works(string f) { try { using (var p = Process.Start(new ProcessStartInfo(f, "-version") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true })) { p.StandardOutput.ReadToEnd(); p.WaitForExit(); return p.ExitCode == 0; } } catch { return false; } }
         public static string Find()
         {
-            foreach (string f in new[] { Environment.GetEnvironmentVariable("FFMPEG_PATH"), Path.Combine(Folder, "ffmpeg.exe") }) if (!string.IsNullOrEmpty(f) && File.Exists(f) && Works(f)) return f;
-            return null;
+            string set = Environment.GetEnvironmentVariable("FFMPEG_PATH"), own = Path.Combine(Folder, "ffmpeg.exe"); if (!string.IsNullOrEmpty(set) && File.Exists(set) && Works(set)) return set;
+            return Installed.Find("ffmpeg.exe") ?? (File.Exists(own) && Works(own) ? own : null);
         }
         public static string Get(CancellationToken stop, Action<double> progress)
         {

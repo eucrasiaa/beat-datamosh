@@ -26,7 +26,7 @@ Datamosh any video in time with your song. Drag a video onto the icon, type the 
 3. Move the sliders. The preview updates by itself, and holding the picture shows the original.
 4. Pick a folder and hit **Export**
 
-The first time, it downloads FFmpeg by itself, about 114 MB. After that it works offline.
+If you already have FFmpeg on your PATH, it uses yours and downloads nothing. If not, it gets FFmpeg by itself the first time, about 114 MB. After that it works offline.
 
 If Windows says it protected your PC, click **More info**, then **Run anyway**. It says that because the app isn't signed. The code is all here if you want to read it first, and `app/build.cmd` builds the same app yourself.
 
@@ -36,7 +36,7 @@ If Windows says it protected your PC, click **More info**, then **Run anyway**. 
 
 1. Unzip it, move **Datamosh** to Applications and open it
 2. Your Mac will block it the first time, because the app isn't notarized by Apple. Go to **System Settings > Privacy & Security**, scroll down and click **Open Anyway**.
-3. It works like the Windows one. The first time, it downloads FFmpeg by itself.
+3. It works like the Windows one. It uses your FFmpeg if you have one, and only downloads it if you don't.
 
 **Final Cut Pro:** export from Datamosh, then click **Send to Final Cut**. The video shows up in an event called Datamosh.
 
@@ -156,7 +156,7 @@ A panel that datamoshes your comp and puts the result back in it.
 
 - Output is capped at 1080p
 - It assumes 4/4
-- The first run puts FFmpeg, and Node.js if you use the no-window version, in `%LOCALAPPDATA%\beat-datamosh`. Nothing is installed system-wide. Delete that folder to remove them.
+- If you don't have FFmpeg, the first run puts it, and Node.js if you use the no-window version, in `%LOCALAPPDATA%\beat-datamosh`. Nothing is installed system-wide. Delete that folder to remove them.
 - Footage with lots of cuts and movement moshes hardest.
 - You need rights to any footage you publish.
 

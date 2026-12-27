@@ -12,6 +12,28 @@ using System.Threading;
 
 namespace BeatDatamosh
 {
+    // The FFmpeg you already have comes first. Nothing downloads when there's one on your PATH that can do the job.
+    static class Installed
+    {
+        public static string Find(string name, params string[] more)
+        {
+            var paths = new[] { Environment.GetEnvironmentVariable("PATH"), Environment.GetEnvironmentVariable("PATH", EnvironmentVariableTarget.User), Environment.GetEnvironmentVariable("PATH", EnvironmentVariableTarget.Machine) };
+            var tried = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string item in paths.Where(x => x != null).SelectMany(x => x.Split(Path.PathSeparator)).Concat(more))
+            {
+                try { string dir = Environment.ExpandEnvironmentVariables(item.Trim().Trim('"')); if (dir == "" || !Path.IsPathRooted(dir)) continue; string f = Path.Combine(dir, name); if (tried.Add(f) && File.Exists(f) && Able(f)) return f; }
+                catch { }
+            }
+            return null;
+        }
+        // Some small FFmpeg builds can't write these formats, so those are passed over.
+        static bool Able(string f)
+        {
+            using (var p = Process.Start(new ProcessStartInfo(f, "-hide_banner -encoders") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true }))
+            { string all = p.StandardOutput.ReadToEnd(); p.WaitForExit(); return p.ExitCode == 0 && all.Contains(" mpeg4 ") && all.Contains(" libx264 ") && all.Contains(" aac "); }
+        }
+    }
+
     public class Settings
     {
         public double Bpm = 148, Offset = 0;

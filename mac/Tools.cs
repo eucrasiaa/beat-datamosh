@@ -20,9 +20,9 @@ namespace BeatDatamosh
         static bool Works(string f) { try { using (var p = Process.Start(new ProcessStartInfo(f, "-version") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true })) { p.StandardOutput.ReadToEnd(); p.WaitForExit(); return p.ExitCode == 0; } } catch { return false; } }
         public static string Find()
         {
-            // Ours first, so everyone gets the same picture. A Homebrew copy works if the download can't.
-            foreach (string f in new[] { Environment.GetEnvironmentVariable("FFMPEG_PATH"), Path.Combine(Folder, "ffmpeg") }) if (!string.IsNullOrEmpty(f) && File.Exists(f) && Works(f)) return f;
-            return null;
+            // Yours first. Apps opened from Finder don't get the Terminal's PATH, so the usual folders are named too.
+            string set = Environment.GetEnvironmentVariable("FFMPEG_PATH"), own = Path.Combine(Folder, "ffmpeg"); if (!string.IsNullOrEmpty(set) && File.Exists(set) && Works(set)) return set;
+            return Installed.Find("ffmpeg", "/opt/homebrew/bin", "/usr/local/bin", "/opt/local/bin") ?? (File.Exists(own) && Works(own) ? own : null);
         }
         public static string Get(CancellationToken stop, Action<double> progress)
         {

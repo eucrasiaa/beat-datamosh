@@ -12,11 +12,13 @@ import { parseArgs } from "node:util";
 const LOOP = 8, W = 160, H = 120;
 
 export function findFfmpeg() {
-  const list = [process.env.FFMPEG_PATH,
-    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "beat-datamosh", "ffmpeg.exe"), "ffmpeg",
+  const list = [process.env.FFMPEG_PATH, "ffmpeg",
+    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "beat-datamosh", "ffmpeg.exe"),
     path.join(process.env.ProgramFiles || "C:\\Program Files", "Shutter Encoder", "Library", "ffmpeg.exe")];
   for (const item of list) {
-    if (item && spawnSync(item, ["-version"], { windowsHide: true }).status === 0) return item;
+    if (!item) continue;
+    const out = String(spawnSync(item, ["-hide_banner", "-encoders"], { windowsHide: true, maxBuffer: 1 << 24 }).stdout || "");
+    if ([" mpeg4 ", " libx264 ", " aac "].every((name) => out.includes(name))) return item;
   }
   throw new Error("FFmpeg was not found. Install it, or set FFMPEG_PATH to ffmpeg.exe.");
 }

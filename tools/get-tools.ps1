@@ -34,7 +34,11 @@ try {
         Save-File $nodeUrl $part $nodeHash
         Move-Item -LiteralPath $part -Destination $node -Force
     }
-    if (-not (Test-Path -LiteralPath $ffmpeg)) {
+    # An FFmpeg already on your PATH is used as it is, so there's nothing to download.
+    $mine = Get-Command ffmpeg.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    $ready = $false
+    if ($mine) { $can = (& $mine.Source -hide_banner -encoders) -join "`n"; $ready = $can.Contains(' mpeg4 ') -and $can.Contains(' libx264 ') -and $can.Contains(' aac ') }
+    if (-not $ready -and -not (Test-Path -LiteralPath $ffmpeg)) {
         Write-Host 'First run only. Getting FFmpeg (114 MB)...'
         $zip = Join-Path $dir 'ffmpeg.zip'
         try { Save-File $ffUrl $zip $ffHash }
