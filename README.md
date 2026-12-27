@@ -19,8 +19,8 @@ Datamosh any video in time with your song. Drag a video onto the icon, type the 
 
 ![The app](app/screenshot.png)
 
-1. Open it and drop a video in
-2. Type your BPM, or tap it
+1. Open it and drop a video in. If it has no sound, drop your song in too.
+2. It listens for the BPM, the first beat and the drop. If it hears wrong, type the BPM or tap it.
 3. Move the sliders. The preview updates by itself, and holding the picture shows the original.
 4. Pick a folder and hit **Export**
 
@@ -30,14 +30,34 @@ If Windows says it protected your PC, click **More info**, then **Run anyway**. 
 
 Works with any video editor. It takes a normal video file and gives you back a normal mp4.
 
+It melts twice as long before the drop, and the picture comes back clean the moment it hits.
+
 | Slider | What it does |
 |---|---|
+| Style | How the melt moves, see below |
 | Melts every | How often the picture melts, in bars |
 | Melt lasts | How long each melt goes on |
 | Melt movement | How many frames of motion repeat while it melts. Low stutters, high flows. |
 | Cuts that smear | How many cuts bleed into the next shot |
 | Block size | Fine to huge |
 | Damage | How crushed the picture gets |
+
+Every style feeds the picture a different order of movement while it melts.
+
+| Style | |
+|---|---|
+| Linger | One moment repeats and can't let go |
+| Drown | Sinks one way, a new way each beat |
+| Stammer | Gets stuck on every movement |
+| Relapse | One beat repeats, twice as fast each time |
+| Undertow | What just happened, pulled backwards |
+| Haunt | Moved by how this part began |
+| Omen | Moved by what comes after the melt |
+| Hurry | Rushes ahead of itself |
+| Scatter | Remembers it all in the wrong order |
+| Pulse | Slips on the beat, then recovers |
+| Tide | Two beats forward, two beats back |
+| Crowd | Two memories fighting for one picture |
 
 ## Other ways to use it
 

@@ -21,11 +21,39 @@ namespace BeatDatamosh
         public double Smear = 1;      // share of cuts that smear, 0 to 1
         public double Scale = 2;      // working size against output size. Bigger means smaller blocks
         public int Damage = 3;        // mpeg4 quantiser, 3 clean to 31 crushed
+        public int Style = 0;         // how the melt moves, see Styles
+        public double Drop = -1;      // seconds, or -1. The phrase before it melts twice as long
         public Settings Copy() { return (Settings)MemberwiseClone(); }
         public string EncodeKey(string clip) { return string.Join("|", new object[] { clip, Bpm, Offset, Every, Smear, Scale, Damage }.Select(x => Convert.ToString(x, CultureInfo.InvariantCulture)).ToArray()); }
     }
 
-    public class VideoInfo { public string Path; public double Seconds; public long Num, Den; public int Width, Height; public bool Audio; public double Fps { get { return (double)Num / Den; } } }
+    // Twelve ways to misremember a shot. Each one feeds the picture a different order of movement while it melts.
+    public static class Styles
+    {
+        public static readonly string[] Names = { "Linger", "Drown", "Stammer", "Relapse", "Undertow", "Haunt", "Omen", "Hurry", "Scatter", "Pulse", "Tide", "Crowd" };
+        public static readonly string[] Why = { "One moment repeats and can't let go", "Sinks one way, a new way each beat", "Gets stuck on every movement", "One beat repeats, twice as fast each time", "What just happened, pulled backwards", "Moved by how this part began", "Moved by what comes after the melt", "Rushes ahead of itself", "Remembers it all in the wrong order", "Slips on the beat, then recovers", "Two beats forward, two beats back", "Two memories fighting for one picture" };
+        public static Func<int, int> Move(int style, int start, int end, int reset, int count, int source, int other, int loop, double beat)
+        {
+            int n = end - start;
+            switch (style)
+            {
+                case 1: return k => source + (int)((k - start) / beat) * 2 % Math.Max(2, loop);
+                case 2: { int r = Math.Max(2, loop / 2); return k => start + (k - start) / r; }
+                case 3: { int from = Math.Max(reset + 1, start - (int)beat); return k => { double left = 1 - (double)(k - start) / n; int stage = Math.Min(4, (int)Math.Floor(-Math.Log(left, 2) + 1e-9)); return from + (k - start) % Math.Max(1, (int)(beat / (1 << stage))); }; }
+                case 4: { int span = Math.Max(1, start - reset - 1); return k => start - 1 - (k - start) % span; }
+                case 5: { int span = start - reset - 1; return k => span > 3 ? reset + 1 + (k - start) % span : source + (k - start) % loop; }
+                case 6: { int span = Math.Min((int)(2 * beat), count - end - 1); return k => span > 3 ? end + 1 + (k - start) % span : k; }
+                case 7: { int room = Math.Max(4, Math.Min(count, end + (int)(2 * beat)) - start - 1); return k => { long i = k - start; return start + (int)((i + i * i * loop / (4L * n)) % room); }; }
+                case 8: { var order = Enumerable.Range(start, n).ToArray(); var dice = new Random(n * 7919 + loop); for (int i = n - 1; i > 0; i--) { int j = Math.Max(0, i - dice.Next(Math.Min(i + 1, loop * 3))); int t = order[i]; order[i] = order[j]; order[j] = t; } return k => order[k - start]; }
+                case 9: return k => { double at = (k - start) % beat; return at < beat / 2 ? source + (int)at % Math.Max(2, loop / 2) : k; };
+                case 10: { int span = Math.Max(2, Math.Min((int)(2 * beat), start - reset - 1)), from = start - span; return k => { int i = (k - start) % (2 * span); return from + (i < span ? i : 2 * span - 1 - i); }; }
+                case 11: return k => ((k - start) & 1) == 0 ? k : other + (k - start) / 2 % loop;
+                default: return k => source + (k - start) % loop;
+            }
+        }
+    }
+
+    public class VideoInfo { public string Path; public double Seconds; public long Num, Den; public int Width, Height; public bool Audio; public string Song; public double Fps { get { return (double)Num / Den; } } }
 
     public class Moshed : IDisposable
     {
@@ -102,7 +130,7 @@ namespace BeatDatamosh
         }
 
         // For each output frame, which coded frame to use.
-        public static int[] Plan(int count, bool[] isKey, double[] diff, List<int> resets, HashSet<int> clean, double fps, double bar, double every, double melt, int loop)
+        public static int[] Plan(int count, bool[] isKey, double[] diff, List<int> resets, HashSet<int> clean, double fps, double bar, double every, double melt, int loop, int style = 0, int drop = -1)
         {
             var keep = new HashSet<int>(resets); keep.UnionWith(clean);
             var o = new int[count];
@@ -124,13 +152,15 @@ namespace BeatDatamosh
             if (strong.Count == 0) return o;
             for (int n = 0; n < resets.Count; n++)
             {
-                int r = resets[n], start = (int)Math.Floor(r + (every - melt) * bar * fps + .5), end = n + 1 < resets.Count ? resets[n + 1] : count;
+                int r = resets[n], end = n + 1 < resets.Count ? resets[n + 1] : count; double held = drop >= 0 && end == drop ? Math.Min(every, melt * 2) : melt;
+                int start = (int)Math.Floor(r + (every - held) * bar * fps + .5); if (n == 0 && resets.Count > 1 && end - r < .95 * every * bar * fps) start = end - (int)(held * bar * fps);
                 if (start >= end) continue;
                 start = Math.Max(start, r + 1);
                 int best = -1;
                 for (int s = Math.Max(r + 1, start - 60); s < Math.Min(start + 30, score.Length); s++) if (best < 0 || score[s] > score[best]) best = s;
                 int source = best >= 0 && score[best] > 5 ? best : strong[n % strong.Count];
-                for (int k = start; k < end; k++) o[k] = source + (k - start) % loop;
+                var move = Styles.Move(style, start, end, r, count, source, strong[(n + 1) % strong.Count], loop, bar * fps / 4);
+                for (int k = start; k < end; k++) { int m = Math.Max(1, Math.Min(count - 1, move(k))); if (isKey[m]) m = m + 1 < count && !isKey[m + 1] ? m + 1 : source; o[k] = m; }
             }
             return o;
         }
@@ -214,7 +244,7 @@ namespace BeatDatamosh
             var cuts = Enumerable.Range(0, count).Where(k => m.IsKey[k] && !m.Resets.Contains(k)).ToList(); var clean = new HashSet<int>();
             // Spread the cuts that stay clean evenly through the video.
             for (int i = 0; i < cuts.Count; i++) if (Math.Floor((i + 1) * s.Smear + 1e-9) <= Math.Floor(i * s.Smear + 1e-9)) clean.Add(cuts[i]);
-            var order = Plan(count, m.IsKey, m.Diff, m.Resets.Where(r => r < count).ToList(), clean, fps, 240 / s.Bpm, s.Every, Math.Min(s.Melt, s.Every), s.Loop);
+            var order = Plan(count, m.IsKey, m.Diff, m.Resets.Where(r => r < count).ToList(), clean, fps, 240 / s.Bpm, s.Every, Math.Min(s.Melt, s.Every), s.Loop, s.Style, s.Drop < 0 ? -1 : m.Resets.Where(r => r > 0).OrderBy(r => Math.Abs(r - s.Drop * fps)).FirstOrDefault(r => Math.Abs(r - s.Drop * fps) < 3) - (m.Resets.Any(r => r > 0 && Math.Abs(r - s.Drop * fps) < 3) ? 0 : 1));
             using (var f = new FileStream(m.Base, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16)) using (var o = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read, 1 << 20))
             {
                 var b = new byte[1 << 20]; Copy(f, o, 0, m.Header, b);
@@ -242,7 +272,13 @@ namespace BeatDatamosh
 
         public void Sound(VideoInfo v, double start, double length, string wav, CancellationToken stop)
         {
-            Run("-v error -y " + Source(v, start, length) + "-map 0:a:0 -af apad -t " + N(length) + " -ac 2 -ar 44100 -c:a pcm_s16le " + Quote(wav), stop, null, null);
+            Run("-v error -y " + (v.Song == null ? Source(v, start, length) : Source(new VideoInfo { Path = v.Song }, start, length)) + "-map 0:a:0 -af apad -t " + N(length) + " -ac 2 -ar 44100 -c:a pcm_s16le " + Quote(wav), stop, null, null);
+        }
+
+        public float[] Hear(VideoInfo v, CancellationToken stop)
+        {
+            var all = new MemoryStream(); Run("-v error -t 600 -i " + Quote(v.Song ?? v.Path) + " -map 0:a:0 -ac 1 -ar " + Listen.Rate + " -f f32le -", stop, (b, n) => all.Write(b, 0, n), null);
+            var x = new float[all.Length / 4]; Buffer.BlockCopy(all.GetBuffer(), 0, x, 0, x.Length * 4); return x;
         }
 
         public void Export(VideoInfo v, Settings s, string output, CancellationToken stop, Action<string, double> progress)
@@ -253,7 +289,7 @@ namespace BeatDatamosh
                 using (var m = Encode(v, 0, 0, s, stop, x => progress("Reading the video", x * .6)))
                 {
                     progress("Moshing", .62); string mosh = Mosh(m, s, v.Fps, stop); int w, h; OutputSize(v, out w, out h);
-                    Run("-v error -stats -y -f m4v -i " + Quote(mosh) + " -i " + Quote(v.Path) + " -map 0:v:0 -map 1:a:0? -vf \"settb=1/" + v.Num + ",setpts=N*" + v.Den + ",scale=" + w + ":" + h + ":flags=" + (s.Scale > 1 ? "area" : "bicubic") + ",setsar=1\" -r " + v.Num + "/" + v.Den +
+                    Run("-v error -stats -y -f m4v -i " + Quote(mosh) + " -i " + Quote(v.Song ?? v.Path) + " -map 0:v:0 -map 1:a:0? " + (v.Song == null ? "" : "-t " + N(m.At.Length / v.Fps) + " ") + "-vf \"settb=1/" + v.Num + ",setpts=N*" + v.Den + ",scale=" + w + ":" + h + ":flags=" + (s.Scale > 1 ? "area" : "bicubic") + ",setsar=1\" -r " + v.Num + "/" + v.Den +
                         " -c:v libx264 -preset veryfast -crf 16 -g 30 -pix_fmt yuv420p -c:a aac -b:a 256k -movflags +faststart -f mp4 " + Quote(temp), stop, null, Progress(x => progress("Exporting", .65 + .35 * Math.Min(1, x / v.Seconds))));
                 }
                 if (File.Exists(output)) throw new Exception("A file with that name showed up while exporting. Try again.");

@@ -70,7 +70,7 @@ namespace BeatDatamosh
         public void Reset() { At = first; }
         protected override void OnPaint(PaintEventArgs e)
         {
-            var g = e.Graphics; g.Clear(BackColor); int x0 = Look.P(4), w = Width - Look.P(8), y = Look.P(34), n = steps.Length - 1, h = Look.P(9); Color ink = Enabled ? Look.Bruise : Look.Line;
+            var g = e.Graphics; g.Clear(BackColor); int x0 = Look.P(4), w = Width - Look.P(8), y = Look.P(31), n = steps.Length - 1, h = Look.P(9); Color ink = Enabled ? Look.Bruise : Look.Line;
             Look.Text(g, Text, font, ink, new RectangleF(x0, Look.P(4), w, Look.P(26)), Look.Fit); Look.Text(g, Words != null ? Words(at) : steps[at], font, Enabled ? Look.Vein : Look.Line, new RectangleF(x0, Look.P(4), w, Look.P(26)), Look.Right);
             float x = x0 + (w - Look.P(14)) * (n == 0 ? 0 : (float)at / n);
             using (var b = new SolidBrush(Look.Line)) g.FillRectangle(b, x0, y + h / 2 - Look.P(1) / 2, w, Look.P(1));
@@ -236,14 +236,15 @@ namespace BeatDatamosh
         static readonly double[] Bars = { 1, 2, 4, 8, 16 }, Share = { 0, .125, .25, .375, .5, .75, 1 }, Sizes = { 2, 1.5, 1, .66, .5 };
         readonly Picture picture = new Picture(); readonly Panel side = new Panel();
         readonly NumberBox bpm = new NumberBox("BPM", "bpm", 148, 40, 300, 30), first = new NumberBox("First beat, in seconds", "sec", 0, 0, 3600, 20);
-        readonly Press tap = new Press("Tap it", false, 17), other = new Press("Choose another video", false, 16), mute = new Press("Sound off", false, 16), reset = new Press("Reset sliders", false, 16), folder = new Press("Change folder", false, 16), go = new Press("Export", true, 23), open = new Press("Show the file", false, 16);
-        readonly Slider every, melt, loop, smear, size, damage; Slider spot; readonly Note name, hint, firstName, where, status; readonly System.Windows.Forms.Timer wait = new System.Windows.Forms.Timer { Interval = 450 };
-        Engine engine; VideoInfo video; string saveTo, saved; CancellationTokenSource previewStop = new CancellationTokenSource(), exportStop; readonly CancellationTokenSource closing = new CancellationTokenSource(); Moshed cache; string clipKey, wav; List<byte[]> before; readonly object gate = new object(); readonly List<double> taps = new List<double>(); readonly Stopwatch tapClock = Stopwatch.StartNew(); int spotAt; bool exporting;
+        readonly Press tap = new Press("Tap it", false, 17), other = new Press("Choose another video", false, 16), mute = new Press("Sound off", false, 16), reset = new Press("Reset sliders", false, 16), folder = new Press("Change folder", false, 16), go = new Press("Export", true, 23), open = new Press("Show the file", false, 16), ear = new Press("Listen", false, 17), song = new Press("Add a song", false, 16);
+        readonly Slider style, every, melt, loop, smear, size, damage; Slider spot; readonly Note name, hint, firstName, where, status, why; readonly System.Windows.Forms.Timer wait = new System.Windows.Forms.Timer { Interval = 450 };
+        Engine engine; VideoInfo video; string saveTo, saved; CancellationTokenSource previewStop = new CancellationTokenSource(), exportStop; readonly CancellationTokenSource closing = new CancellationTokenSource(); Moshed cache; string clipKey, wav; List<byte[]> before; readonly object gate = new object(); readonly List<double> taps = new List<double>(); readonly Stopwatch tapClock = Stopwatch.StartNew(); int spotAt; bool exporting; double drop = -1;
 
         public Main(string file)
         {
             Text = "beat-datamosh"; BackColor = Look.Plastic; AllowDrop = true; KeyPreview = true; AutoScaleMode = AutoScaleMode.None; ClientSize = new Size(Look.P(1080), Look.P(716)); MinimumSize = new Size(Look.P(880), Look.P(756)); StartPosition = FormStartPosition.CenterScreen;
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+            style = new Slider("Style", Styles.Names, 0); why = new Note(Styles.Why[0], Look.Body(15), Look.Vein, Look.Fit);
             every = new Slider("Melts every", Bars.Select(b => b == 1 ? "1 bar" : b + " bars").ToArray(), 2);
             melt = new Slider("Melt lasts", Share.Select(x => "").ToArray(), 2) { Words = i => Beats(Share[i] * Bars[every.At] * 4) };
             loop = new Slider("Melt movement", Enumerable.Range(2, 23).Select(i => i + " frames").ToArray(), 6);
@@ -251,12 +252,13 @@ namespace BeatDatamosh
             size = new Slider("Block size", new[] { "fine", "small", "medium", "big", "huge" }, 0);
             damage = new Slider("Damage", Enumerable.Range(0, 11).Select(i => i * 10 + "%").ToArray(), 0);
             name = new Note("beat-datamosh", Look.Torn(27), Look.Bruise, Look.Fit); hint = new Note("", Look.Body(16), Look.Vein, Look.Fit); firstName = new Note("First beat of the song", Look.Body(17), Look.Bruise, Look.Fit); where = new Note("", Look.Body(16), Look.Vein, Look.Fit); status = new Note("", Look.Body(16), Look.Bruise, Look.Wrap);
-            Controls.Add(picture); Controls.Add(hint); Controls.Add(mute); Controls.Add(other); Controls.Add(side);
-            side.Controls.AddRange(new Control[] { name, bpm, tap, firstName, first, every, melt, loop, smear, size, damage, reset, where, folder, go, status, open }); int t = 0; foreach (Control c in side.Controls) c.TabIndex = t++;
-            foreach (var s in new[] { every, melt, loop, smear, size, damage }) s.Moved += Changed; every.Moved += delegate { melt.Invalidate(); Spots(); }; bpm.Moved += delegate { Spots(); Changed(); }; first.Moved += delegate { Spots(); Changed(); };
+            Controls.Add(picture); Controls.Add(hint); Controls.Add(mute); Controls.Add(song); Controls.Add(other); Controls.Add(side);
+            side.Controls.AddRange(new Control[] { name, bpm, ear, tap, firstName, first, style, why, every, melt, loop, smear, size, damage, reset, where, folder, go, status, open }); int t = 0; foreach (Control c in side.Controls) c.TabIndex = t++;
+            foreach (var s in new[] { style, every, melt, loop, smear, size, damage }) s.Moved += Changed; style.Moved += delegate { why.Text = Styles.Why[style.At]; }; every.Moved += delegate { melt.Invalidate(); Spots(); }; bpm.Moved += delegate { drop = -1; Spots(); Changed(); }; first.Moved += delegate { drop = -1; Spots(); Changed(); };
             picture.Ask += Choose; other.Click += delegate { Choose(); }; mute.Click += delegate { picture.Loud = !picture.Loud; mute.Say(picture.Loud ? "Sound off" : "Sound on"); Place(); };
             tap.MouseDown += delegate { Tap(); }; tap.KeyDown += delegate (object s, KeyEventArgs e) { if (e.KeyCode == Keys.Space || e.KeyCode == Keys.Enter) Tap(); };
-            reset.Click += delegate { foreach (var s in new[] { every, melt, loop, smear, size, damage }) s.Reset(); };
+            ear.Click += delegate { Hear(); }; song.Click += delegate { using (var d = new OpenFileDialog { Title = "Choose a song", Filter = "Song|*.wav;*.mp3;*.flac;*.m4a;*.aac;*.ogg;*.aif;*.aiff;*.wma|Every file|*.*" }) if (d.ShowDialog(this) == DialogResult.OK) Song(d.FileName); };
+            reset.Click += delegate { foreach (var s in new[] { style, every, melt, loop, smear, size, damage }) s.Reset(); };
             folder.Click += delegate { string f = FolderPicker.Pick(Handle, saveTo); if (f != null) { saveTo = f; Say(null); Place(); } }; go.Click += delegate { if (exporting) exportStop.Cancel(); else Export(); };
             open.Click += delegate { try { Process.Start("explorer.exe", "/select,\"" + saved + "\""); } catch { } };
             DragEnter += delegate (object s, DragEventArgs e) { e.Effect = e.Data.GetDataPresent(DataFormats.FileDrop) && !exporting ? DragDropEffects.Copy : DragDropEffects.None; };
@@ -270,27 +272,29 @@ namespace BeatDatamosh
             };
         }
         static string Beats(double b) { if (b == 0) return "never"; if (b % 4 == 0) return b == 4 ? "1 bar" : b / 4 + " bars"; if (b == .5) return "half a beat"; if (b > 4) return (b / 4).ToString("0.##", CultureInfo.InvariantCulture) + " bars"; return b == 1 ? "1 beat" : b.ToString("0.##", CultureInfo.InvariantCulture) + " beats"; }
-        Settings Read() { return new Settings { Bpm = bpm.Value, Offset = first.Value, Every = Bars[every.At], Melt = Share[melt.At] * Bars[every.At], Loop = loop.At + 2, Smear = smear.At / 10.0, Scale = Sizes[size.At], Damage = 3 + (int)Math.Round(damage.At * 2.8) }; }
+        // Once the drop is known, phrases are counted from it, so the picture always comes back clean as it hits.
+        double Begin { get { double p = Bars[every.At] * 240 / bpm.Value; if (drop < 0) return first.Value; double o = drop % p; return o < .06 || p - o < .06 ? 0 : o; } }
+        Settings Read() { return new Settings { Style = style.At, Drop = drop, Bpm = bpm.Value, Offset = Begin, Every = Bars[every.At], Melt = Share[melt.At] * Bars[every.At], Loop = loop.At + 2, Smear = smear.At / 10.0, Scale = Sizes[size.At], Damage = 3 + (int)Math.Round(damage.At * 2.8) }; }
 
         // Out of view and out of the tab order.
         static void Hide(Control c) { c.SetBounds(-5000, 0, c.Width, c.Height); }
         void Place()
         {
             int W = ClientSize.Width, H = ClientSize.Height, sw = Look.P(356), pad = Look.P(24), foot = Look.P(video == null ? 0 : 100); side.SetBounds(W - sw, 0, sw, H); picture.SetBounds(0, 0, W - sw, H - foot);
-            if (spot != null) spot.SetBounds(Look.P(20), H - foot + Look.P(6), W - sw - Look.P(40), Look.P(52)); int fy = H - Look.P(36), mw = mute.Wide(), ow = other.Wide(); mute.SetBounds(W - sw - Look.P(20) - mw, fy, mw, Look.P(28)); other.SetBounds(mute.Left - ow - Look.P(12), fy, ow, Look.P(28)); hint.SetBounds(Look.P(24), fy + Look.P(4), Math.Max(10, other.Left - Look.P(36)), Look.P(24));
-            if (video == null) foreach (Control c in new Control[] { mute, other, hint }) Hide(c); int x = pad, w = sw - pad * 2, y = Look.P(18);
-            name.SetBounds(x, y, w, Look.P(38)); y += Look.P(48); int tw = tap.Wide(); bpm.SetBounds(x, y, w - tw - Look.P(12), Look.P(50)); tap.SetBounds(x + w - tw, y, tw, Look.P(50)); y += Look.P(60);
+            if (spot != null) spot.SetBounds(Look.P(20), H - foot + Look.P(6), W - sw - Look.P(40), Look.P(52)); int fy = H - Look.P(36), mw = mute.Wide(), ow = other.Wide(), gw = song.Wide(); mute.SetBounds(W - sw - Look.P(20) - mw, fy, mw, Look.P(28)); song.SetBounds(mute.Left - gw - Look.P(8), fy, gw, Look.P(28)); other.SetBounds(song.Left - ow - Look.P(8), fy, ow, Look.P(28)); hint.SetBounds(Look.P(24), fy + Look.P(4), Math.Max(10, other.Left - Look.P(30)), Look.P(24));
+            if (video == null) foreach (Control c in new Control[] { mute, song, other, hint }) Hide(c); int x = pad, w = sw - pad * 2, y = Look.P(18);
+            name.SetBounds(x, y, w, Look.P(38)); y += Look.P(48); int tw = tap.Wide(), lw = ear.Wide(); bpm.SetBounds(x, y, w - tw - lw - Look.P(12), Look.P(50)); ear.SetBounds(x + w - tw - lw - Look.P(4), y, lw, Look.P(50)); tap.SetBounds(x + w - tw, y, tw, Look.P(50)); y += Look.P(60);
             firstName.SetBounds(x, y + Look.P(8), w - Look.P(112), Look.P(26)); first.SetBounds(x + w - Look.P(104), y, Look.P(104), Look.P(36)); y += Look.P(46);
-            foreach (var s in new[] { every, melt, loop, smear, size, damage }) { s.SetBounds(x - Look.P(4), y, w + Look.P(8), Look.P(52)); y += Look.P(54); }
-            int rw = reset.Wide(); reset.SetBounds(x - Look.P(6), y + Look.P(2), rw, Look.P(28)); y += Look.P(42);
+            foreach (var s in new[] { style, every, melt, loop, smear, size, damage }) { s.SetBounds(x - Look.P(4), y, w + Look.P(8), Look.P(46)); y += Look.P(47); if (s == style) { why.SetBounds(x, y, w, Look.P(20)); y += Look.P(25); } }
+            int rw = reset.Wide(); reset.SetBounds(x - Look.P(6), y, rw, Look.P(28)); y += Look.P(34);
             int fw = folder.Wide(); where.Text = saveTo == null ? "" : "Saves to " + saveTo; where.SetBounds(x, y + Look.P(4), w - fw - Look.P(6), Look.P(24)); folder.SetBounds(x + w - fw + Look.P(6), y, fw, Look.P(28)); if (video == null) Hide(folder); y += Look.P(36);
-            go.SetBounds(x, y, w, Look.P(54)); y += Look.P(62); int o = saved != null ? open.Wide() : 0; status.SetBounds(x, y, w - o, Math.Max(Look.P(24), H - y - Look.P(6))); if (o > 0) open.SetBounds(x + w - o + Look.P(6), y - Look.P(4), o, Look.P(28)); else Hide(open); foreach (Control c in new Control[] { mute, other, folder, open }) c.TabStop = c.Left > -5000;
+            go.SetBounds(x, y, w, Look.P(54)); y += Look.P(62); int o = saved != null ? open.Wide() : 0; status.SetBounds(x, y, w - o, Math.Max(Look.P(24), H - y - Look.P(6))); if (o > 0) open.SetBounds(x + w - o + Look.P(6), y - Look.P(4), o, Look.P(28)); else Hide(open); foreach (Control c in new Control[] { mute, song, other, folder, open }) c.TabStop = c.Left > -5000;
         }
         protected override bool ProcessCmdKey(ref Message m, Keys k) { if ((k & Keys.KeyCode) == Keys.Tab) Look.ByKeyboard = true; return base.ProcessCmdKey(ref m, k); }
         void Say(string t) { status.Text = t ?? ""; }
         void Ready()
         {
-            bool v = video != null && !exporting; foreach (Control c in new Control[] { bpm, tap, first, every, melt, loop, smear, size, damage, reset, folder }) { c.Enabled = v; c.Invalidate(); } other.Enabled = !exporting; go.Enabled = video != null; go.Say(exporting ? "Stop" : "Export"); go.Fill = exporting ? 0 : -1; 
+            bool v = video != null && !exporting; foreach (Control c in new Control[] { bpm, ear, tap, first, style, every, melt, loop, smear, size, damage, reset, folder }) { c.Enabled = v; c.Invalidate(); } other.Enabled = song.Enabled = !exporting; go.Enabled = video != null; go.Say(exporting ? "Stop" : "Export"); go.Fill = exporting ? 0 : -1; 
         }
         void UI(Action a) { try { if (!IsDisposed && IsHandleCreated) BeginInvoke(a); } catch (InvalidOperationException) { } }
         void Work(Action a) { var t = new Thread(() => a()) { IsBackground = true }; t.Start(); }
@@ -307,19 +311,35 @@ namespace BeatDatamosh
         void Choose() { if (engine == null || exporting) return; using (var d = new OpenFileDialog { Title = "Choose a video", Filter = "Video|*.mp4;*.mov;*.mkv;*.avi;*.webm;*.m4v;*.wmv;*.mpg;*.mpeg;*.mts;*.m2ts;*.gif|Every file|*.*" }) if (d.ShowDialog(this) == DialogResult.OK) Open(d.FileName); }
         void Open(string file)
         {
-            if (engine == null || exporting) return; previewStop.Cancel(); picture.Clear(); picture.Say("Opening " + Path.GetFileName(file)); Say(null); var e = engine;
+            if (engine == null || exporting) return; if (IsSong(file)) { if (video != null) Song(file); else picture.Say("Drop a video in first, then the song."); return; } previewStop.Cancel(); picture.Clear(); picture.Say("Opening " + Path.GetFileName(file)); Say(null); var e = engine;
             Work(delegate
             {
-                try { var v = e.Probe(file, closing.Token); if (v.Seconds < .5) throw new Exception("That video is too short. It needs at least half a second."); UI(() => { video = v; saveTo = Path.GetDirectoryName(file); Text = Path.GetFileName(file) + " - beat-datamosh"; hint.Text = "Hold the picture to see it before"; spotAt = 0; Spots(); Ready(); Place(); Preview(); }); }
+                try { var v = e.Probe(file, closing.Token); if (v.Seconds < .5) throw new Exception("That video is too short. It needs at least half a second."); UI(() => { video = v; saveTo = Path.GetDirectoryName(file); Text = Path.GetFileName(file) + " - beat-datamosh"; hint.Text = "Hold it to see it before"; spotAt = 0; drop = -1; song.Say("Add a song"); Spots(); Ready(); Place(); if (v.Audio) Hear(); else { Say("No sound in this one. Add a song and it finds the beat."); Preview(); } }); }
                 catch (OperationCanceledException) { } catch (Exception x) { UI(() => { picture.Say(x.Message + (x.Message.StartsWith("FFmpeg") ? " Try a different file, or export it as an mp4 first." : "")); video = null; Ready(); Place(); System.Threading.Tasks.Task.Delay(6000).ContinueWith(t => UI(() => { if (video == null && picture.Busy != null && !picture.Busy.StartsWith("Opening")) picture.Say(null); })); }); }
             });
         }
         // One stop on the preview slider per phrase of the song.
         void Spots()
         {
-            if (video == null) return; double phrase = Bars[every.At] * 240 / bpm.Value; int n = Math.Max(1, Math.Min(2000, (int)Math.Ceiling((video.Seconds - Math.Min(first.Value, video.Seconds - .5)) / phrase - .05)));
-            var s = new Slider("Preview from", Enumerable.Range(0, n).Select(i => { double q = first.Value + i * phrase; return (int)q / 60 + ":" + ((int)q % 60).ToString("00"); }).ToArray(), Math.Min(spotAt, n - 1)) { BackColor = BackColor }; s.Moved += delegate { spotAt = s.At; Changed(); };
+            if (video == null) return; double phrase = Bars[every.At] * 240 / bpm.Value; int n = Math.Max(1, Math.Min(2000, (int)Math.Ceiling((video.Seconds - Math.Min(Begin, video.Seconds - .5)) / phrase - .05)));
+            var s = new Slider("Preview from", Enumerable.Range(0, n).Select(i => { double q = Begin + i * phrase; return (int)q / 60 + ":" + ((int)q % 60).ToString("00"); }).ToArray(), Math.Min(spotAt, n - 1)) { BackColor = BackColor }; s.Moved += delegate { spotAt = s.At; Changed(); };
             if (spot != null) { Controls.Remove(spot); spot.Dispose(); } spot = s; spotAt = s.At; Controls.Add(s); s.TabIndex = 1; Place();
+        }
+        static bool IsSong(string f) { return new[] { ".wav", ".mp3", ".flac", ".m4a", ".aac", ".ogg", ".aif", ".aiff", ".wma" }.Contains(Path.GetExtension(f).ToLowerInvariant()); }
+        void Song(string file) { if (video == null || exporting) return; video.Song = file; video.Audio = true; clipKey = null; song.Say("Change the song"); Place(); Hear(); }
+        void Hear()
+        {
+            if (video == null || exporting) return; if (!video.Audio) { Say("There's no sound to listen to. Add a song first."); return; } var v = video; var e = engine; Say("Listening for the beat"); picture.Say("Listening for the beat");
+            Work(delegate
+            {
+                Heard h = null; try { h = Listen.To(e.Hear(v, closing.Token)); } catch (OperationCanceledException) { return; } catch { }
+                UI(() =>
+                {
+                    if (v != video || exporting) return; if (h == null) { Say("Couldn't find a steady beat. Type the BPM or tap it."); Preview(); return; }
+                    double p = Bars[every.At] * 240 / h.Bpm; bpm.Value = h.Bpm; first.Value = h.First; drop = h.Drop > 0 && h.Drop < v.Seconds - 1 ? h.Drop : -1; Spots(); if (drop > 0) { spotAt = Math.Max(0, (int)Math.Round((drop - Begin) / p) - 1); Spots(); }
+                    wait.Stop(); Say("Heard " + h.Bpm.ToString("0.##", CultureInfo.InvariantCulture) + " bpm" + (drop > 0 ? ". The drop hits at " + (int)drop / 60 + ":" + ((int)drop % 60).ToString("00") + "." : ". No clear drop.")); Preview();
+                });
+            });
         }
         void Tap()
         {
@@ -327,15 +347,15 @@ namespace BeatDatamosh
             if (taps.Count >= 4) bpm.Value = Math.Round(60 * (taps.Count - 1) / (t - taps[0])); else Say("Keep tapping on the beat");
             if (taps.Count == 4) Say(null);
         }
-        void Changed() { if (video == null || exporting) return; if (!picture.Has || saved != null) { saved = null; Say(null); Place(); } wait.Stop(); wait.Start(); }
+        void Changed() { if (video == null || exporting) return; if (saved != null) { saved = null; Say(null); Place(); } wait.Stop(); wait.Start(); }
 
         void Preview()
         {
             if (video == null || exporting) return; previewStop.Cancel(); var stop = previewStop = CancellationTokenSource.CreateLinkedTokenSource(closing.Token); var s = Read(); var v = video; var e = engine;
             // Show the end of the phrase, where the melt is, and the first moment after it lets go.
             double bar = 240 / s.Bpm, phrase = s.Every * bar, from = Math.Min(s.Offset, Math.Max(0, v.Seconds - .5)) + spotAt * phrase, end = from + phrase, start = from, length;
-            if (end < v.Seconds - .1) { double pre = Math.Min(phrase, 6.5); start = end - pre; length = pre + Math.Min(1.2, v.Seconds - end); s.Every = pre / bar; s.Melt = Math.Min(s.Melt, s.Every); } else length = Math.Min(8, v.Seconds - from);
-            s.Offset = 0; length = Math.Max(.5, length); int w, h; Engine.OutputSize(v, out w, out h); double k = Math.Min(1, 560.0 / Math.Max(w, h)); w = Math.Max(16, (int)(w * k / 2) * 2); h = Math.Max(16, (int)(h * k / 2) * 2); double fps = Math.Min(30, v.Fps); string clip = v.Path + "|" + start.ToString("0.000", CultureInfo.InvariantCulture) + "|" + length.ToString("0.000", CultureInfo.InvariantCulture), key = s.EncodeKey(clip);
+            if (end < v.Seconds - .1) { double pre = Math.Min(phrase, 6.5); start = end - pre; length = pre + Math.Min(Math.Max(1.2, bar / 2 + .2), v.Seconds - end); s.Every = pre / bar; s.Melt = Math.Min(s.Melt, s.Every); } else length = Math.Min(8, v.Seconds - from);
+            if (s.Drop >= 0) s.Drop = Math.Abs(end - s.Drop) < .1 ? end - start : -1; s.Offset = 0; length = Math.Max(.5, length); int w, h; Engine.OutputSize(v, out w, out h); double k = Math.Min(1, 560.0 / Math.Max(w, h)); w = Math.Max(16, (int)(w * k / 2) * 2); h = Math.Max(16, (int)(h * k / 2) * 2); double fps = Math.Min(30, v.Fps); string clip = v.Path + "|" + start.ToString("0.000", CultureInfo.InvariantCulture) + "|" + length.ToString("0.000", CultureInfo.InvariantCulture), key = s.EncodeKey(clip);
             picture.Say("Moshing the preview");
             Work(delegate
             {
