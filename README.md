@@ -15,18 +15,33 @@ Datamosh any video in time with your song. Drag a video onto the icon, type the 
 
 ## Get it (Windows)
 
-**[Download beat-datamosh](https://github.com/middeko/beat-datamosh/archive/refs/heads/main.zip)**
+**[Download Datamosh.exe](https://github.com/middeko/beat-datamosh/raw/main/Datamosh.exe)**
 
-1. Unzip it
-2. Drag a video onto `DATAMOSH.cmd` and type the BPM
+![The app](app/screenshot.png)
 
-That's it. The first run downloads what it needs by itself, about 200 MB, so give it a minute. After that it works offline.
+1. Open it and drop a video in
+2. Type your BPM, or tap it
+3. Move the sliders. The preview updates by itself, and holding the picture shows the original.
+4. Pick a folder and hit **Export**
 
-If Windows says it protected your PC, click **More info**, then **Run anyway**. It shows that for any small free tool that isn't signed. The code is all here if you want to read it first.
+The first time, it downloads FFmpeg by itself, about 114 MB. After that it works offline.
+
+If Windows says it protected your PC, click **More info**, then **Run anyway**. It says that because the app isn't signed. The code is all here if you want to read it first, and `app/build.cmd` builds the same app yourself.
 
 Works with any video editor. It takes a normal video file and gives you back a normal mp4.
 
+| Slider | What it does |
+|---|---|
+| Melts every | How often the picture melts, in bars |
+| Melt lasts | How long each melt goes on |
+| Melt movement | How many frames of motion repeat while it melts. Low stutters, high flows. |
+| Cuts that smear | How many cuts bleed into the next shot |
+| Block size | Fine to huge |
+| Damage | How crushed the picture gets |
+
 ## Other ways to use it
+
+**No window:** [download the whole folder](https://github.com/middeko/beat-datamosh/archive/refs/heads/main.zip), unzip it, drag a video onto `DATAMOSH.cmd` and type the BPM. The first run downloads about 200 MB that it needs.
 
 **Inside VEGAS Pro:** see [the add-on](#vegas-pro-add-on) below.
 
@@ -55,7 +70,7 @@ For a heavier look, try `--every 2 --melt 1`.
 
 Datamosh a clip without leaving the timeline. Works with VEGAS Pro 14 and up in theory. It was built against VEGAS Pro 23.
 
-1. Download and unzip it, same as above
+1. [Download the whole folder](https://github.com/middeko/beat-datamosh/archive/refs/heads/main.zip) and unzip it
 2. Double-click `INSTALL FOR VEGAS.cmd`. It gets what it needs by itself.
 3. In VEGAS, select one or more video clips
 4. Go to **Tools > Scripting > Datamosh to BPM** and type the BPM
@@ -70,7 +85,7 @@ It's new. If something breaks, open an issue.
 
 - Output is capped at 1080p
 - It assumes 4/4
-- The first run puts Node.js and FFmpeg in `%LOCALAPPDATA%\beat-datamosh`. Nothing is installed system-wide. Delete that folder to remove them.
+- The first run puts FFmpeg, and Node.js if you use the no-window version, in `%LOCALAPPDATA%\beat-datamosh`. Nothing is installed system-wide. Delete that folder to remove them.
 - Footage with lots of cuts and movement moshes hardest.
 - You need rights to any footage you publish.
 
@@ -80,4 +95,4 @@ Listen to **middeko** on [Spotify](https://open.spotify.com/artist/6eRXVe0pLepek
 
 Example frame: from *Dysphoria* (2026), a short film by [@viszol.00](https://www.instagram.com/viszol.00/), moshed and edited in VEGAS Pro.
 
-MIT license.
+MIT license. The typeface in the app is Redaction, under the SIL Open Font License.

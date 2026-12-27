@@ -1,2 +1,5 @@
 *.cmd -text
 *.ps1 -text
+*.exe binary
+*.ttf binary
+*.ico binary
