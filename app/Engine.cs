@@ -282,7 +282,7 @@ namespace BeatDatamosh
             var x = new float[all.Length / 4]; Buffer.BlockCopy(all.GetBuffer(), 0, x, 0, x.Length * 4); return x;
         }
 
-        public void Export(VideoInfo v, Settings s, string output, CancellationToken stop, Action<string, double> progress, double start = 0, double length = 0)
+        public void Export(VideoInfo v, Settings s, string output, CancellationToken stop, Action<string, double> progress, double start = 0, double length = 0, bool silent = false)
         {
             string temp = Path.Combine(Path.GetDirectoryName(output), "." + Path.GetFileNameWithoutExtension(output) + " " + Guid.NewGuid().ToString("N").Substring(0, 6) + ".part");
             try
@@ -290,7 +290,7 @@ namespace BeatDatamosh
                 using (var m = Encode(v, start, length, s, stop, x => progress("Reading the video", x * .6)))
                 {
                     progress("Moshing", .62); string mosh = Mosh(m, s, v.Fps, stop); int w, h; OutputSize(v, out w, out h);
-                    Run("-v error -stats -y -f m4v -i " + Quote(mosh) + " " + (v.Song == null ? Source(v, start, length) : "-i " + Quote(v.Song) + " ") + "-map 0:v:0 -map 1:a:0? " + (v.Song == null ? "" : "-t " + N(m.At.Length / v.Fps) + " ") + "-vf \"settb=1/" + v.Num + ",setpts=N*" + v.Den + ",scale=" + w + ":" + h + ":flags=" + (s.Scale > 1 ? "area" : "bicubic") + ",setsar=1\" -r " + v.Num + "/" + v.Den +
+                    Run("-v error -stats -y -f m4v -i " + Quote(mosh) + " " + (v.Song == null ? Source(v, start, length) : "-i " + Quote(v.Song) + " ") + "-map 0:v:0 " + (silent ? "" : "-map 1:a:0? ") + (v.Song == null ? "" : "-t " + N(m.At.Length / v.Fps) + " ") + "-vf \"settb=1/" + v.Num + ",setpts=N*" + v.Den + ",scale=" + w + ":" + h + ":flags=" + (s.Scale > 1 ? "area" : "bicubic") + ",setsar=1\" -r " + v.Num + "/" + v.Den +
                         " -c:v libx264 -preset veryfast -crf 16 -g 30 -pix_fmt yuv420p -c:a aac -b:a 256k -movflags +faststart -f mp4 " + Quote(temp), stop, null, Progress(x => progress("Exporting", .65 + .35 * Math.Min(1, x / (length > 0 ? length : v.Seconds)))));
                 }
                 if (File.Exists(output)) throw new Exception("A file with that name showed up while exporting. Try again.");

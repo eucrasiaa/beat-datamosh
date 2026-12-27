@@ -57,11 +57,12 @@ namespace BeatDatamosh
                     }
                     else
                     {
-                        var v = engine.Probe(input, stop.Token); string output = o["output"]; double start = D(o, "start", 0), length = D(o, "length", 0);
+                        var v = engine.Probe(input, stop.Token); string output = o["output"]; double start = D(o, "start", 0), length = D(o, "length", 0); int w, h;
+                        if (start >= v.Seconds) start = Math.Max(0, start - D(o, "mediastart", 0)); // some editors count from the camera's timecode
                         var s = new Settings { Bpm = D(o, "bpm", 148), Offset = D(o, "offset", 0), Every = D(o, "every", 4), Melt = D(o, "melt", 1), Loop = (int)D(o, "loop", 8), Smear = D(o, "smear", 1), Scale = D(o, "scale", 2), Damage = (int)D(o, "damage", 3), Style = (int)D(o, "style", 0), Drop = D(o, "drop", -1) };
                         if (!(s.Bpm >= 40 && s.Bpm <= 300)) throw new Exception("The BPM has to be between 40 and 300."); if (File.Exists(output)) throw new Exception("There's already a file with that name.");
-                        engine.Export(v, s, output, stop.Token, step, Math.Max(0, start - .25 / v.Fps), length); // a quarter frame early, so rounding can't skip the first frame
-                        say(new[] { "done", output });
+                        engine.Export(v, s, output, stop.Token, step, Math.Max(0, start - .25 / v.Fps), length, o.ContainsKey("sound") && o["sound"] == "0"); // a quarter frame early, so rounding can't skip the first frame
+                        Engine.OutputSize(v, out w, out h); say(new[] { "done", output, N((double)v.Width / w), N((double)v.Height / h) });
                     }
                 }
                 catch (OperationCanceledException) { say(new[] { "failed", "Stopped. Nothing was saved." }); }

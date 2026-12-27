@@ -88,6 +88,26 @@ The new file saves next to the original as `my video datamosh 148bpm.mp4`.
 
 For a heavier look, try `--every 2 --melt 1`.
 
+## Premiere Pro add-on (Windows, new)
+
+1. [Download the whole folder](https://github.com/middeko/beat-datamosh/archive/refs/heads/main.zip), unzip it and double-click `INSTALL FOR PREMIERE.cmd`
+2. Restart Premiere and open **Window > Extensions > Datamosh to BPM**
+3. Select your song on the timeline and hit **Listen**, or type the BPM
+4. Select clips and hit **Datamosh the selected clips**, or set In and Out and do the whole range
+
+The result goes on a new track on top, so nothing gets overwritten.
+
+## DaVinci Resolve add-on (Windows, new)
+
+It needs **Resolve Studio**, because the free version limits scripts. With the free version, use the app.
+
+1. [Download the whole folder](https://github.com/middeko/beat-datamosh/archive/refs/heads/main.zip), unzip it and double-click `INSTALL FOR RESOLVE.cmd`
+2. In Resolve, open **Workspace > Scripts > Datamosh to BPM**
+3. Put the playhead over your song and hit **Listen**, or type the BPM
+4. Put the playhead on a clip and datamosh it, or set In and Out and do the whole range
+
+The Premiere and Resolve add-ons are tested outside those apps, not inside them yet. If something breaks, open an issue.
+
 ## VEGAS Pro add-on
 
 Datamosh a clip without leaving the timeline. Works with VEGAS Pro 14 and up in theory. It was built against VEGAS Pro 23.

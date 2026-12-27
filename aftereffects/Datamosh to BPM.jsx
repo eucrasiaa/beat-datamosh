@@ -5,7 +5,8 @@
     var WHY = ["One moment repeats and can't let go", "Sinks one way, a new way each beat", "Gets stuck on every movement", "One beat repeats, twice as fast each time", "What just happened, pulled backwards", "Moved by how this part began", "Moved by what comes after the melt", "Rushes ahead of itself", "Remembers it all in the wrong order", "Slips on the beat, then recovers", "Two beats forward, two beats back", "Two memories fighting for one picture"];
     var BARS = [1, 2, 4, 8, 16], SHARE = [0, 0.125, 0.25, 0.375, 0.5, 0.75, 1], SIZES = [2, 1.5, 1, 0.66, 0.5], SIZE_NAMES = ["fine", "small", "medium", "big", "huge"];
     var windows = $.os.toLowerCase().indexOf("windows") >= 0;
-    var home = windows ? new Folder($.getenv("LOCALAPPDATA").replace(/\\/g, "/") + "/beat-datamosh") : null;
+    var home = windows ? new Folder($.getenv("LOCALAPPDATA").replace(/\\/g, "/") + "/beat-datamosh") : new Folder("~/Library/Application Support/beat-datamosh");
+    function macApp() { var a = new Folder("/Applications/Datamosh.app"), b = new Folder("~/Applications/Datamosh.app"); return a.exists ? a : b.exists ? b : null; }
     var queue = [], now = null, ui = {};
 
     // ---- talking to the app ----
@@ -13,11 +14,13 @@
     function read(file) { file.encoding = "UTF-8"; if (!file.exists || !file.open("r")) return null; var t = file.read(); file.close(); return t.replace(/\r/g, ""); }
     function send(job) {
         var exe = new File(home.fsName + "/Datamosh.exe"), jobs = new Folder(home.fsName + "/jobs"), text = "", k;
-        if (!exe.exists) throw new Error("Datamosh.exe isn't set up yet. Run INSTALL FOR AFTER EFFECTS from the download.");
+        if (windows ? !exe.exists : !macApp()) throw new Error(windows ? "Datamosh.exe isn't set up yet. Run INSTALL FOR AFTER EFFECTS from the download." : "Put Datamosh in your Applications folder and open it once, then try again.");
+        if (!home.exists) home.create();
         if (!jobs.exists) jobs.create();
         job.id = jobs.fsName + "/" + new Date().getTime() + "-" + Math.floor(Math.random() * 1e6); job.sent = new Date().getTime();
         for (k in job.ask) if (job.ask.hasOwnProperty(k)) text += k + "=" + job.ask[k] + "\n";
         write(new File(job.id + ".part"), text); new File(job.id + ".part").rename(job.id.replace(/^.*[\\\/]/, "") + ".job"); // whole or not at all
+        if (!windows) { system.callSystem("open -n \"" + macApp().fsName + "\""); return; }
         if (!exe.execute()) throw new Error("Datamosh.exe didn't open. Double-click it once by hand, then try again.");
     }
     function next() {
@@ -46,8 +49,7 @@
     // ---- reading the comp ----
     function comp() { var c = app.project.activeItem; if (!(c instanceof CompItem)) throw new Error("Click a comp first."); return c; }
     function allowed() {
-        if (!windows) throw new Error("The Mac version isn't out yet.");
-        if (app.preferences.getPrefAsLong("Main Pref Section", "Pref_SCRIPTING_FILE_NETWORK_SECURITY") !== 1) throw new Error("Turn on Allow Scripts to Write Files in Edit > Preferences > Scripting & Expressions, then try again.");
+        if (app.preferences.getPrefAsLong("Main Pref Section", "Pref_SCRIPTING_FILE_NETWORK_SECURITY") !== 1) throw new Error("Turn on Allow Scripts to Write Files in " + (windows ? "Edit > Preferences" : "After Effects > Settings") + " > Scripting & Expressions, then try again.");
     }
     function number(box, name, low, high) { var v = Number(String(box.text).replace(",", ".")); if (box.text === "" || isNaN(v) || v < low || v > high) throw new Error(name + " has to be a number between " + low + " and " + high + "."); return v; }
     function mod(a, b) { var m = a % b; if (m < 0) m += b; return m < 0.02 || b - m < 0.02 ? 0 : m; }
