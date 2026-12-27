@@ -2,7 +2,7 @@
 
 Datamosh any video in time with your song. Drag a video onto the icon, type the BPM, get a new moshed file.
 
-![Datamoshed frame](example.jpg)
+![Before and after datamosh](example.jpg)
 
 **Made by [middeko](https://open.spotify.com/artist/6eRXVe0pLepek07oUikflN), melodic rage from Baltimore. If this saves you time, [stream SAMEWAY on Spotify](https://open.spotify.com/track/5wqYh09OdgJXqqejeXaqPo).**
 
@@ -52,6 +52,6 @@ For a heavier look, try `--every 2 --melt 1`.
 
 Listen to **middeko** on [Spotify](https://open.spotify.com/artist/6eRXVe0pLepek07oUikflN). If you make something with this, use one of my songs under it and tag me on X at [@middeko](https://x.com/middeko).
 
-Example frame: footage from *Dysphoria* (2026 short film), moshed with this script and edited in VEGAS Pro.
+Example image: before and after. Footage from *Dysphoria* (2026 short film), moshed with this script and edited in VEGAS Pro.
 
 MIT license.
