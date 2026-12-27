@@ -420,6 +420,7 @@ namespace BeatDatamosh
         [STAThread]
         static void Main(string[] args)
         {
+            string job = args.Length == 0 ? Jobs.Take() : null; if (job != null) { Jobs.Run(job); return; }
             try { SetProcessDPIAware(); } catch { }
             Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(true); using (var g = Graphics.FromHwnd(IntPtr.Zero)) Look.S = Math.Max(1, g.DpiX / 96f); Look.Load();
             Application.Run(new Main(args.FirstOrDefault(File.Exists)));

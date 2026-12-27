@@ -103,6 +103,19 @@ Datamosh a clip without leaving the timeline. Works with VEGAS Pro 14 and up in 
 
 It's new. If something breaks, open an issue.
 
+## After Effects add-on (test version, Windows)
+
+A panel that datamoshes your comp and puts the result back in it. It hasn't been tested inside After Effects yet.
+
+1. Unzip the whole folder and double-click `INSTALL FOR AFTER EFFECTS.cmd`
+2. In After Effects, turn on **Allow Scripts to Write Files** in **Edit > Preferences > Scripting & Expressions**
+3. Restart it and open **Window > Datamosh to BPM.jsx**
+4. Select the layer with your song and hit **Listen**, or type the BPM
+
+- **Datamosh the selected layers** works from the video files. The result sits above the original and follows its position, scale and keyframes.
+- **Datamosh the work area** renders the comp first, so shots smear into each other across your cuts.
+- Your original layers stay in the comp. Videos save in a `Datamosh` folder next to your project.
+
 ## Good to know
 
 - Output is capped at 1080p
